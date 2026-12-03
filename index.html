@@ -1,32 +1,361 @@
-
 <!DOCTYPE html>
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>初めてのアプリ</title>
+  <meta name="theme-color" content="#f7f7f2">
+  <title>わが家の献立ノート</title>
   <style>
-    body {
-      font-family: sans-serif;
-      padding: 30px;
-      text-align: center;
-      background: #f5f5f5;
+    :root {
+      --bg: #f7f7f2;
+      --surface: #ffffff;
+      --ink: #26332d;
+      --muted: #78847d;
+      --line: #e7ebe5;
+      --green: #47745d;
+      --green-dark: #315640;
+      --green-soft: #eaf2ec;
+      --orange-soft: #fbf0e3;
+      --shadow: 0 8px 24px rgba(36, 57, 44, .06);
+      --radius: 18px;
     }
-    button {
-      padding: 12px 24px;
-      font-size: 18px;
-      border: none;
-      border-radius: 8px;
-      background: #2463eb;
-      color: white;
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+      line-height: 1.5;
+    }
+    button, input, textarea { font: inherit; }
+    button { cursor: pointer; }
+    .app { max-width: 1050px; margin: 0 auto; padding: 20px 18px 48px; }
+    header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:22px; }
+    .brand { display:flex; align-items:center; gap:11px; }
+    .brand-mark { width:42px; height:42px; border-radius:14px; display:grid; place-items:center; background:var(--green); color:white; font-size:22px; }
+    h1 { font-size:20px; margin:0; letter-spacing:.02em; }
+    .subtitle { color:var(--muted); font-size:12px; margin-top:2px; }
+    .today-button, .nav-button, .view-button, .primary, .secondary, .danger {
+      border:0; border-radius:12px; padding:10px 14px; font-weight:600;
+    }
+    .today-button, .secondary, .nav-button { background:white; color:var(--ink); border:1px solid var(--line); }
+    .primary { background:var(--green); color:white; }
+    .primary:hover { background:var(--green-dark); }
+    .danger { background:#fff0ee; color:#a33f35; }
+    .top-grid { display:grid; grid-template-columns: 1.35fr .85fr; gap:16px; margin-bottom:18px; }
+    .panel, .calendar-panel, .editor-panel { background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); }
+    .panel { padding:20px; }
+    .eyebrow { color:var(--muted); font-size:12px; font-weight:700; letter-spacing:.08em; }
+    .today-date { font-size:24px; font-weight:750; margin:5px 0 14px; }
+    .today-meals { display:grid; grid-template-columns:repeat(3,1fr); gap:9px; }
+    .meal-mini { background:#f8faf7; border-radius:13px; padding:11px; min-height:75px; }
+    .meal-mini b { display:block; color:var(--green); font-size:12px; margin-bottom:5px; }
+    .meal-mini span { font-size:13px; overflow-wrap:anywhere; }
+    .quick-actions { display:flex; flex-direction:column; justify-content:center; gap:10px; }
+    .quick-actions p { margin:0 0 4px; font-size:14px; font-weight:700; }
+    .quick-actions button { width:100%; text-align:left; padding:13px 15px; }
+    .calendar-panel { padding:18px; }
+    .calendar-toolbar { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:16px; flex-wrap:wrap; }
+    .period-control { display:flex; align-items:center; gap:8px; }
+    .period-title { font-size:19px; font-weight:750; min-width:145px; text-align:center; }
+    .nav-button { width:38px; height:38px; padding:0; font-size:18px; }
+    .view-switch { display:flex; gap:4px; background:#f0f3ef; padding:4px; border-radius:12px; }
+    .view-button { background:transparent; color:var(--muted); padding:8px 13px; }
+    .view-button.active { background:white; color:var(--green-dark); box-shadow:0 1px 4px rgba(0,0,0,.08); }
+    .calendar-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:7px; }
+    .weekday { text-align:center; color:var(--muted); font-size:12px; font-weight:700; padding:4px 0 8px; }
+    .day-cell { min-height:118px; border:1px solid var(--line); border-radius:12px; padding:8px; background:white; text-align:left; color:var(--ink); min-width:0; }
+    .day-cell:hover { border-color:#a9c4b1; background:#fbfdfb; }
+    .day-cell.selected { outline:2px solid var(--green); background:#f5faf6; }
+    .day-cell.other-month { opacity:.38; }
+    .day-number { font-size:13px; font-weight:750; margin-bottom:6px; display:flex; justify-content:space-between; }
+    .today-dot { color:var(--green); font-size:10px; }
+    .meal-line { font-size:10px; line-height:1.45; margin:3px 0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#5f6e64; }
+    .meal-line strong { color:var(--green); margin-right:3px; }
+    .week-cell { min-height:220px; }
+    .week-cell .day-number { font-size:15px; }
+    .week-meal { border-top:1px solid var(--line); padding:9px 0 5px; }
+    .week-meal b { display:block; font-size:11px; color:var(--green); margin-bottom:3px; }
+    .week-meal span { display:block; font-size:12px; overflow-wrap:anywhere; }
+    .editor-panel { margin-top:16px; padding:20px; }
+    .editor-head { display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:16px; }
+    .editor-head h2 { font-size:18px; margin:0; }
+    .editor-head p { margin:4px 0 0; color:var(--muted); font-size:12px; }
+    .meal-edit-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; }
+    .meal-edit { background:#fafbf9; border:1px solid var(--line); border-radius:14px; padding:13px; }
+    .meal-edit label { display:block; font-weight:750; color:var(--green-dark); font-size:13px; margin-bottom:8px; }
+    .meal-edit textarea { width:100%; min-height:88px; resize:vertical; border:1px solid #dfe6df; border-radius:10px; padding:10px; background:white; outline:none; }
+    .meal-edit textarea:focus { border-color:var(--green); box-shadow:0 0 0 3px rgba(71,116,93,.12); }
+    .editor-actions { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:14px; flex-wrap:wrap; }
+    .save-status { color:var(--muted); font-size:12px; }
+    .hint { color:var(--muted); font-size:12px; margin:12px 2px 0; }
+    .empty { color:#9aa49d; font-size:11px; font-style:italic; }
+    @media (max-width:720px) {
+      .app { padding:14px 12px 34px; }
+      .top-grid { grid-template-columns:1fr; }
+      .quick-actions { display:grid; grid-template-columns:1fr 1fr; }
+      .quick-actions p { grid-column:1/-1; }
+      .quick-actions button { font-size:12px; padding:11px; }
+      .day-cell { min-height:94px; padding:5px; }
+      .meal-line { font-size:9px; }
+      .week-cell { min-height:190px; }
+      .meal-edit-grid { grid-template-columns:1fr; }
+      .today-meals { gap:6px; }
+      .meal-mini { padding:9px 7px; }
+      .meal-mini span { font-size:12px; }
+      .period-title { min-width:120px; font-size:17px; }
+    }
+    @media (max-width:390px) {
+      .weekday { font-size:10px; }
+      .day-cell { min-height:82px; }
+      .meal-line { font-size:8px; }
+      .view-button { padding:7px 9px; font-size:12px; }
     }
   </style>
 </head>
 <body>
-  <h1>私の最初のアプリ</h1>
-  <p>アプリが動いています！</p>
-  <button onclick="alert('成功！')">
-    ボタンを押す
-  </button>
+  <main class="app">
+    <header>
+      <div class="brand">
+        <div class="brand-mark">🍽</div>
+        <div>
+          <h1>わが家の献立ノート</h1>
+          <div class="subtitle">毎日の献立を、かんたん管理</div>
+        </div>
+      </div>
+      <button class="today-button" id="goToday">今日に戻る</button>
+    </header>
+
+    <section class="top-grid">
+      <div class="panel">
+        <div class="eyebrow">TODAY'S MENU</div>
+        <div class="today-date" id="todayDate"></div>
+        <div class="today-meals" id="todayMeals"></div>
+      </div>
+      <div class="panel quick-actions">
+        <p>献立を管理する</p>
+        <button class="secondary" id="jumpWeek">▦　今週の献立を見る</button>
+        <button class="secondary" id="jumpMonth">▦　月間カレンダーを見る</button>
+        <button class="primary" id="editToday">＋　今日の献立を登録・編集</button>
+      </div>
+    </section>
+
+    <section class="calendar-panel" id="calendarSection">
+      <div class="calendar-toolbar">
+        <div class="period-control">
+          <button class="nav-button" id="prevPeriod" aria-label="前へ">‹</button>
+          <div class="period-title" id="periodTitle"></div>
+          <button class="nav-button" id="nextPeriod" aria-label="次へ">›</button>
+        </div>
+        <div class="view-switch">
+          <button class="view-button active" data-view="week">週間</button>
+          <button class="view-button" data-view="month">月間</button>
+        </div>
+      </div>
+      <div class="calendar-grid" id="calendarGrid"></div>
+    </section>
+
+    <section class="editor-panel" id="editorSection">
+      <div class="editor-head">
+        <div>
+          <h2 id="editorTitle">献立を登録・編集</h2>
+          <p>料理名を入力してください。複数の料理は改行して登録できます。</p>
+        </div>
+      </div>
+      <div class="meal-edit-grid">
+        <div class="meal-edit">
+          <label for="breakfast">☀️ 朝食</label>
+          <textarea id="breakfast" placeholder="例：トースト&#10;ヨーグルト&#10;バナナ"></textarea>
+        </div>
+        <div class="meal-edit">
+          <label for="lunch">🌤 昼食</label>
+          <textarea id="lunch" placeholder="例：おにぎり&#10;具だくさん味噌汁"></textarea>
+        </div>
+        <div class="meal-edit">
+          <label for="dinner">🌙 夕食</label>
+          <textarea id="dinner" placeholder="例：ご飯&#10;鶏の照り焼き&#10;ほうれん草のおひたし&#10;味噌汁"></textarea>
+        </div>
+      </div>
+      <div class="editor-actions">
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="primary" id="saveMeals">この日の献立を保存</button>
+          <button class="danger" id="clearMeals">この日の献立を削除</button>
+        </div>
+        <span class="save-status" id="saveStatus">入力内容はこのブラウザに保存されます。</span>
+      </div>
+      <p class="hint">※ 料理名だけでも登録できます。レシピや材料の管理機能は次の開発段階で追加します。</p>
+    </section>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "wagayaMealPlanner_v1";
+    const today = new Date();
+    today.setHours(0,0,0,0);
+    let selectedDate = new Date(today);
+    let view = "week";
+    let meals = loadMeals();
+
+    const $ = (id) => document.getElementById(id);
+    const mealTypes = [
+      { key: "breakfast", label: "朝", full: "朝食" },
+      { key: "lunch", label: "昼", full: "昼食" },
+      { key: "dinner", label: "夕", full: "夕食" }
+    ];
+
+    function loadMeals() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); }
+      catch (e) { return {}; }
+    }
+    function saveAll() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(meals));
+    }
+    function dateKey(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth()+1).padStart(2,"0");
+      const d = String(date.getDate()).padStart(2,"0");
+      return `${y}-${m}-${d}`;
+    }
+    function parseKey(key) {
+      const [y,m,d] = key.split("-").map(Number);
+      return new Date(y,m-1,d);
+    }
+    function sameDay(a,b) { return dateKey(a) === dateKey(b); }
+    function startOfWeek(date) {
+      const d = new Date(date);
+      d.setDate(d.getDate() - d.getDay());
+      d.setHours(0,0,0,0);
+      return d;
+    }
+    function addDays(date, n) {
+      const d = new Date(date);
+      d.setDate(d.getDate()+n);
+      return d;
+    }
+    function formatDate(date, options) {
+      return new Intl.DateTimeFormat("ja-JP", options).format(date);
+    }
+    function getDayMeals(date) {
+      return meals[dateKey(date)] || { breakfast:"", lunch:"", dinner:"" };
+    }
+    function hasAny(value) {
+      return mealTypes.some(t => (value[t.key] || "").trim());
+    }
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, c => ({
+        "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+      })[c]);
+    }
+    function renderToday() {
+      $("todayDate").textContent = formatDate(today, {year:"numeric",month:"long",day:"numeric",weekday:"long"});
+      const data = getDayMeals(today);
+      $("todayMeals").innerHTML = mealTypes.map(t => {
+        const lines = (data[t.key] || "").trim();
+        return `<div class="meal-mini"><b>${t.full}</b><span>${lines ? escapeHtml(lines).replace(/\n/g,"<br>") : '<span class="empty">未登録</span>'}</span></div>`;
+      }).join("");
+    }
+    function renderCalendar() {
+      document.querySelectorAll(".view-button").forEach(b => b.classList.toggle("active", b.dataset.view === view));
+      const grid = $("calendarGrid");
+      grid.innerHTML = "";
+      if (view === "month") {
+        const year = selectedDate.getFullYear(), month = selectedDate.getMonth();
+        $("periodTitle").textContent = `${year}年${month+1}月`;
+        ["日","月","火","水","木","金","土"].forEach(w => {
+          const el = document.createElement("div");
+          el.className = "weekday"; el.textContent = w; grid.appendChild(el);
+        });
+        const first = new Date(year, month, 1);
+        const start = startOfWeek(first);
+        for (let i=0;i<42;i++) {
+          const d = addDays(start,i);
+          const data = getDayMeals(d);
+          const cell = document.createElement("button");
+          cell.className = "day-cell" + (d.getMonth()!==month ? " other-month":"") + (sameDay(d,selectedDate) ? " selected":"");
+          const isToday = sameDay(d,today);
+          cell.innerHTML = `<div class="day-number"><span>${d.getDate()}</span>${isToday?'<span class="today-dot">今日</span>':""}</div>` +
+            mealTypes.map(t => {
+              const text = (data[t.key] || "").split("\n").filter(Boolean)[0];
+              return `<div class="meal-line"><strong>${t.label}</strong>${text ? escapeHtml(text) : "－"}</div>`;
+            }).join("");
+          cell.addEventListener("click", () => selectDate(d));
+          grid.appendChild(cell);
+        }
+      } else {
+        const start = startOfWeek(selectedDate);
+        const end = addDays(start,6);
+        $("periodTitle").textContent = `${formatDate(start,{month:"short",day:"numeric"})} ～ ${formatDate(end,{month:"short",day:"numeric"})}`;
+        ["日","月","火","水","木","金","土"].forEach(w => {
+          const el = document.createElement("div");
+          el.className = "weekday"; el.textContent = w; grid.appendChild(el);
+        });
+        for (let i=0;i<7;i++) {
+          const d = addDays(start,i);
+          const data = getDayMeals(d);
+          const cell = document.createElement("button");
+          cell.className = "day-cell week-cell" + (sameDay(d,selectedDate) ? " selected":"");
+          cell.innerHTML = `<div class="day-number"><span>${d.getDate()}日</span>${sameDay(d,today)?'<span class="today-dot">今日</span>':""}</div>` +
+            mealTypes.map(t => {
+              const text = (data[t.key] || "").trim();
+              return `<div class="week-meal"><b>${t.full}</b><span>${text ? escapeHtml(text).replace(/\n/g,"<br>") : '<span class="empty">未登録</span>'}</span></div>`;
+            }).join("");
+          cell.addEventListener("click", () => selectDate(d));
+          grid.appendChild(cell);
+        }
+      }
+      $("editorTitle").textContent = `${formatDate(selectedDate,{year:"numeric",month:"long",day:"numeric",weekday:"short"})} の献立`;
+    }
+    function renderEditor() {
+      const data = getDayMeals(selectedDate);
+      mealTypes.forEach(t => $(t.key).value = data[t.key] || "");
+      $("editorTitle").textContent = `${formatDate(selectedDate,{year:"numeric",month:"long",day:"numeric",weekday:"short"})} の献立`;
+      $("saveStatus").textContent = "入力内容はこのブラウザに保存されます。";
+    }
+    function renderAll() {
+      renderToday();
+      renderCalendar();
+      renderEditor();
+    }
+    function selectDate(date) {
+      selectedDate = new Date(date);
+      renderAll();
+      if (view === "week" && window.innerWidth < 600) {
+        $("editorSection").scrollIntoView({behavior:"smooth",block:"start"});
+      }
+    }
+    function movePeriod(direction) {
+      if (view === "week") selectedDate = addDays(selectedDate, direction*7);
+      else selectedDate = new Date(selectedDate.getFullYear(), selectedDate.getMonth()+direction, 1);
+      renderAll();
+    }
+
+    $("saveMeals").addEventListener("click", () => {
+      const key = dateKey(selectedDate);
+      const data = {};
+      mealTypes.forEach(t => data[t.key] = $(t.key).value.trim());
+      if (hasAny(data)) meals[key] = data;
+      else delete meals[key];
+      saveAll();
+      renderAll();
+      $("saveStatus").textContent = "保存しました ✓";
+    });
+    $("clearMeals").addEventListener("click", () => {
+      if (!confirm("この日の献立を削除しますか？")) return;
+      delete meals[dateKey(selectedDate)];
+      saveAll();
+      renderAll();
+      $("saveStatus").textContent = "削除しました。";
+    });
+    $("prevPeriod").addEventListener("click", () => movePeriod(-1));
+    $("nextPeriod").addEventListener("click", () => movePeriod(1));
+    document.querySelectorAll(".view-button").forEach(b => b.addEventListener("click", () => {
+      view = b.dataset.view; renderCalendar();
+    }));
+    $("goToday").addEventListener("click", () => { selectedDate = new Date(today); renderAll(); });
+    $("jumpWeek").addEventListener("click", () => { view="week"; selectedDate=new Date(today); renderAll(); $("calendarSection").scrollIntoView({behavior:"smooth"}); });
+    $("jumpMonth").addEventListener("click", () => { view="month"; selectedDate=new Date(today); renderAll(); $("calendarSection").scrollIntoView({behavior:"smooth"}); });
+    $("editToday").addEventListener("click", () => { selectedDate=new Date(today); renderAll(); $("editorSection").scrollIntoView({behavior:"smooth"}); });
+
+    renderAll();
+  </script>
 </body>
 </html>
