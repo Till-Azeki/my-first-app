@@ -44,6 +44,7 @@
  <div class="panel">
   <div class="toolbar"><div><button class="nav" id="shopPrev">‹</button> <span class="period" id="shopPeriod"></span> <button class="nav" id="shopNext">›</button></div><button class="btn primary" id="rebuildShop">献立から再集計</button></div>
   <div class="muted" id="shopHint">日曜日から土曜日までの献立に登録されたレシピ材料を集計します。</div>
+  <div class="toolbar" style="margin-top:12px;justify-content:flex-start"><label for="shopPeople"><b>買い物人数（大人）</b></label><input id="shopPeople" class="fieldinput" type="number" min="1" max="30" step="1" value="2" style="width:90px"><span class="muted">人分（この週の朝・昼・夕すべてに適用）</span></div>
  </div>
  <div class="panel">
   <div class="head"><div><b>常備品リスト</b><div class="muted">ここに登録した調味料などは買い物リストから除外します。</div></div></div>
@@ -78,6 +79,7 @@
 <div class="field"><label>料理区分</label><select id="category"><option>主菜</option><option>主食</option><option>副菜</option><option>汁物</option></select></div>
 <div class="field"><label>料理ジャンル</label><select id="cuisine"><option>和食</option><option>洋食</option><option>中華</option><option>その他</option></select></div>
 <div class="field"><label>調理方法</label><select id="method"><option>焼く</option><option>煮る</option><option>蒸す</option><option>揚げる</option><option>炒める</option><option>和える</option><option>その他</option></select></div>
+<div class="field"><label>レシピの基準人数（大人）</label><input id="servings" type="number" min="1" max="30" step="1" value="2" required></div>
 <div class="field"><label>調理時間（分）</label><input id="time" type="number" min="0" placeholder="20"></div>
 <div class="field full"><label>主な食材分類（カンマ区切り）</label><input id="food" placeholder="肉, 野菜, 卵"></div></div>
 <div class="toolbar" style="margin-top:15px"><b>材料・分量</b><button type="button" class="small" id="addIngredient">＋ 材料を追加</button></div><div id="ingredients"></div>
@@ -125,11 +127,11 @@ document.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{let id=b.datas
 
 // レシピ登録・編集
 function ingredientRow(v={name:"",amount:"",unit:""}){let row=document.createElement("div");row.className="ingredient";row.innerHTML=`<input placeholder="材料名" value="${esc(v.name)}"><input placeholder="分量" value="${esc(v.amount)}"><input placeholder="単位" value="${esc(v.unit)}"><button type="button" class="danger">×</button>`;row.querySelector("button").onclick=()=>row.remove();$("ingredients").append(row)}
-function openModal(r=null){editing=r?.id||null;$("recipeForm").reset();$("ingredients").innerHTML="";$("modalTitle").textContent=r?"レシピを編集":"レシピを登録";if(r){$("name").value=r.name;$("category").value=r.category;$("cuisine").value=r.cuisine;$("method").value=r.method;$("time").value=r.time||"";$("food").value=r.food||"";$("steps").value=r.steps||"";$("sourceType").value=r.sourceType||"オリジナル";$("sourceName").value=r.sourceName||"";$("sourceDetail").value=r.sourceDetail||"";$("sourceUrl").value=r.sourceUrl||"";(r.ingredients||[]).forEach(ingredientRow)}else ingredientRow();$("modalbg").classList.add("show")}
+function openModal(r=null){editing=r?.id||null;$("recipeForm").reset();$("ingredients").innerHTML="";$("modalTitle").textContent=r?"レシピを編集":"レシピを登録";if(r){$("name").value=r.name;$("servings").value=r.servings||2;$("category").value=r.category;$("cuisine").value=r.cuisine;$("method").value=r.method;$("time").value=r.time||"";$("food").value=r.food||"";$("steps").value=r.steps||"";$("sourceType").value=r.sourceType||"オリジナル";$("sourceName").value=r.sourceName||"";$("sourceDetail").value=r.sourceDetail||"";$("sourceUrl").value=r.sourceUrl||"";(r.ingredients||[]).forEach(ingredientRow)}else{$("servings").value=2;ingredientRow()}$("modalbg").classList.add("show")}
 function closeModal(){$("modalbg").classList.remove("show");editing=null}
 $("newRecipe").onclick=()=>openModal();$("close").onclick=closeModal;$("cancel").onclick=closeModal;$("addIngredient").onclick=()=>ingredientRow();$("modalbg").onclick=e=>{if(e.target===$("modalbg"))closeModal()};
-$("recipeForm").onsubmit=e=>{e.preventDefault();let ingredients=[...$("ingredients").children].map(row=>{let a=row.querySelectorAll("input");return{name:a[0].value.trim(),amount:a[1].value.trim(),unit:a[2].value.trim()}}).filter(x=>x.name);let r={id:editing||"r"+Date.now()+Math.random().toString(36).slice(2,6),name:$("name").value.trim(),category:$("category").value,cuisine:$("cuisine").value,method:$("method").value,time:$("time").value,food:$("food").value,ingredients,steps:$("steps").value,sourceType:$("sourceType").value,sourceName:$("sourceName").value,sourceDetail:$("sourceDetail").value,sourceUrl:$("sourceUrl").value};if(editing){let i=db.recipes.findIndex(x=>x.id===editing);if(i>=0)db.recipes[i]=r}else db.recipes.unshift(r);save();closeModal();renderRecipes();refreshPickers() };
-function renderRecipes(){let q=$("search").value.toLowerCase().trim(),f=$("filter").value,rs=db.recipes.filter(r=>(!f||r.category===f)&&(!q||[r.name,r.food,r.cuisine,r.method,...r.ingredients.map(x=>x.name)].join(" ").toLowerCase().includes(q)));$("recipeList").innerHTML=rs.length?rs.map(r=>`<article class="recipe"><h3>${esc(r.name)}</h3><div class="chips"><span class="chip">${esc(r.category)}</span><span class="chip">${esc(r.cuisine)}</span><span class="chip">${esc(r.method)}</span>${r.time?`<span class="chip">${esc(r.time)}分</span>`:""}</div><p>主な食材：${esc(r.food||"未設定")}</p><p><b>材料</b><br>${r.ingredients.length?r.ingredients.map(x=>`${esc(x.name)} ${esc(x.amount)}${esc(x.unit)}`).join("<br>"):"未登録"}</p>${r.steps?`<p><b>調理手順</b><br>${esc(r.steps)}</p>`:""}<p class="muted">出典：${esc([r.sourceType,r.sourceName,r.sourceDetail].filter(Boolean).join(" / ")||"未設定")}</p><div class="actions"><button class="small" data-edit="${esc(r.id)}">編集</button><button class="small" data-plan="${esc(r.id)}">献立に追加</button><button class="small" data-del="${esc(r.id)}">削除</button></div></article>`).join(""):'<div class="empty">レシピはまだ登録されていません。<br>「＋ レシピを登録」から登録しましょう。</div>';
+$("recipeForm").onsubmit=e=>{e.preventDefault();let ingredients=[...$("ingredients").children].map(row=>{let a=row.querySelectorAll("input");return{name:a[0].value.trim(),amount:a[1].value.trim(),unit:a[2].value.trim()}}).filter(x=>x.name);let r={id:editing||"r"+Date.now()+Math.random().toString(36).slice(2,6),name:$("name").value.trim(),servings:Math.max(1,Math.min(30,parseInt($("servings").value,10)||2)),category:$("category").value,cuisine:$("cuisine").value,method:$("method").value,time:$("time").value,food:$("food").value,ingredients,steps:$("steps").value,sourceType:$("sourceType").value,sourceName:$("sourceName").value,sourceDetail:$("sourceDetail").value,sourceUrl:$("sourceUrl").value};if(editing){let i=db.recipes.findIndex(x=>x.id===editing);if(i>=0)db.recipes[i]=r}else db.recipes.unshift(r);save();closeModal();renderRecipes();refreshPickers() };
+function renderRecipes(){let q=$("search").value.toLowerCase().trim(),f=$("filter").value,rs=db.recipes.filter(r=>(!f||r.category===f)&&(!q||[r.name,r.food,r.cuisine,r.method,...r.ingredients.map(x=>x.name)].join(" ").toLowerCase().includes(q)));$("recipeList").innerHTML=rs.length?rs.map(r=>`<article class="recipe"><h3>${esc(r.name)}</h3><div class="chips"><span class="chip">${esc(r.category)}</span><span class="chip">${esc(r.cuisine)}</span><span class="chip">${esc(r.method)}</span><span class="chip">大人${esc(r.servings||2)}人分</span>${r.time?`<span class="chip">${esc(r.time)}分</span>`:""}</div><p>主な食材：${esc(r.food||"未設定")}</p><p><b>材料</b><br>${r.ingredients.length?r.ingredients.map(x=>`${esc(x.name)} ${esc(x.amount)}${esc(x.unit)}`).join("<br>"):"未登録"}</p>${r.steps?`<p><b>調理手順</b><br>${esc(r.steps)}</p>`:""}<p class="muted">出典：${esc([r.sourceType,r.sourceName,r.sourceDetail].filter(Boolean).join(" / ")||"未設定")}</p><div class="actions"><button class="small" data-edit="${esc(r.id)}">編集</button><button class="small" data-plan="${esc(r.id)}">献立に追加</button><button class="small" data-del="${esc(r.id)}">削除</button></div></article>`).join(""):'<div class="empty">レシピはまだ登録されていません。<br>「＋ レシピを登録」から登録しましょう。</div>';
 document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>openModal(db.recipes.find(r=>r.id===b.dataset.edit)));
 document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{let r=db.recipes.find(x=>x.id===b.dataset.del);if(confirm("「"+r.name+"」を削除しますか？")){db.recipes=db.recipes.filter(x=>x.id!==r.id);save();renderRecipes();refreshPickers()}});
 document.querySelectorAll("[data-plan]").forEach(b=>b.onclick=()=>{let r=db.recipes.find(x=>x.id===b.dataset.plan);changeTab("calendar");let which=prompt("追加先を入力してください：朝食 / 昼食 / 夕食","夕食"),id=which==="朝食"?"breakfast":which==="昼食"?"lunch":which==="夕食"?"dinner":null;if(!id)return;$(id).value=$(id).value.trim()?$(id).value.trim()+"\n"+r.name:r.name;window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"})})}
@@ -138,7 +140,7 @@ $("search").oninput=renderRecipes;$("filter").onchange=renderRecipes;
 // Shopping list: Sunday-Saturday aggregation from registered recipes
 let shopStart=(()=>{let d=new Date(today);d.setDate(d.getDate()-d.getDay());return d})();
 function wk(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`}
-function shopData(){return db.shopping[wk(shopStart)]||{items:[]}}
+function shopData(){return db.shopping[wk(shopStart)]||{items:[],people:2}}
 function isPantry(n){return db.pantry.some(p=>p.trim().toLowerCase()===n.trim().toLowerCase())}
 function parseIngredientAmount(amount, unit){
  let raw=String(amount||"").trim(),u=String(unit||"").trim();
@@ -165,7 +167,9 @@ function generateItems(){
      const name = (ingredient.name || "").trim();
      const parsed = parseIngredientAmount(ingredient.amount, ingredient.unit);
      if (!name || !parsed || isPantry(name)) return;
-     const quantity = parsed.quantity, unit = parsed.unit;
+     const people = Math.max(1, Number(shopData().people) || 2);
+     const basePeople = Math.max(1, Number(recipe.servings) || 2);
+     const quantity = parsed.quantity * people / basePeople, unit = parsed.unit;
      const key = name + "|" + unit;
      if (!aggregated[key]) aggregated[key] = {id:key, name, qty:0, unit, category:foodCat(name), dishes:[], checked:false, manual:false};
      aggregated[key].qty += quantity;
@@ -179,7 +183,7 @@ function generateItems(){
 function renderPantry(){ $("pantryChips").innerHTML=db.pantry.map((p,i)=>`<span class="pantry-chip">${esc(p)} <button data-pdel="${i}">×</button></span>`).join("")||'<span class="muted">常備品なし</span>';document.querySelectorAll("[data-pdel]").forEach(b=>b.onclick=()=>{db.pantry.splice(+b.dataset.pdel,1);save();renderPantry()})}
 function renderShopping(){
  $("shopPeriod").textContent=fmt(shopStart,{month:"short",day:"numeric"})+" ～ "+fmt(add(shopStart,6),{month:"short",day:"numeric"});
- renderPantry();let items=shopData().items||[],cats=["野菜・きのこ","肉類","魚介類","卵・乳製品","大豆製品","主食・粉類","調味料","その他"],groups={};
+ const weeklyPeople = Math.max(1, Number(shopData().people) || 2);$("shopPeople").value=weeklyPeople;renderPantry();let items=shopData().items||[],cats=["野菜・きのこ","肉類","魚介類","卵・乳製品","大豆製品","主食・粉類","調味料","その他"],groups={};
  items.forEach(x=>(groups[x.category||"その他"]??=[]).push(x));
  $("shoppingItems").innerHTML=items.length?cats.filter(c=>groups[c]?.length).map(c=>`<div class="shop-category">${c}</div>`+groups[c].map(x=>`<div class="shop-row ${x.checked?"checked":""}"><input type="checkbox" data-check="${esc(x.id)}" ${x.checked?"checked":""}><input class="shop-name" data-field="name" data-id="${esc(x.id)}" value="${esc(x.name)}"><input data-field="qty" data-id="${esc(x.id)}" value="${esc(x.qty)}"><input data-field="unit" data-id="${esc(x.id)}" value="${esc(x.unit)}"><div class="used">${esc((x.dishes||[]).join("・")||"手動追加")}</div><button class="small remove-shop" data-rm="${esc(x.id)}">×</button></div>`).join("")).join(""):'<div class="shop-empty">買い物リストはまだありません。<br>「献立から再集計」を押してください。</div>';
  document.querySelectorAll("[data-check]").forEach(b=>b.onchange=()=>{let x=items.find(v=>v.id===b.dataset.check);x.checked=b.checked;save();b.closest(".shop-row").classList.toggle("checked",b.checked);countShop()});
@@ -187,15 +191,16 @@ function renderShopping(){
  document.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{let s=shopData();s.items=s.items.filter(v=>v.id!==b.dataset.rm);save();renderShopping()});
  countShop()
 }
+$("shopPeople").onchange=()=>{let n=Math.max(1,Math.min(30,parseInt($("shopPeople").value,10)||2));let sd=shopData();sd.people=n;db.shopping[wk(shopStart)]=sd;rebuildShop();$("shopHint").textContent=`買い物人数を大人${n}人分に変更し、材料数量を再計算しました。`;};
 function countShop(){let a=shopData().items||[];$("shopCount").textContent=a.filter(x=>x.checked).length+" / "+a.length+" 件 購入済み"}
-function rebuildShop(){let old=shopData().items||[],map={};old.forEach(x=>map[x.id]=x);let fresh=generateItems().map(x=>map[x.id]?{...x,checked:map[x.id].checked}:x),ids=new Set(fresh.map(x=>x.id));fresh.push(...old.filter(x=>x.manual&&!ids.has(x.id)));db.shopping[wk(shopStart)]={items:fresh};save();renderShopping()}
+function rebuildShop(){let old=shopData().items||[],map={};old.forEach(x=>map[x.id]=x);let fresh=generateItems().map(x=>map[x.id]?{...x,checked:map[x.id].checked}:x),ids=new Set(fresh.map(x=>x.id));fresh.push(...old.filter(x=>x.manual&&!ids.has(x.id)));db.shopping[wk(shopStart)]={items:fresh,people:Math.max(1,Number(shopData().people)||2)};save();renderShopping()}
 $("shopPrev").onclick=()=>{shopStart=add(shopStart,-7);renderShopping()};
 $("shopNext").onclick=()=>{shopStart=add(shopStart,7);renderShopping()};
 $("rebuildShop").onclick=()=>{
  rebuildShop();
  const count=(shopData().items||[]).filter(x=>!x.manual).length;
  $("shopHint").textContent=count
-  ? `今週の献立から ${count} 種類の食材を集計しました。数量修正・購入チェックは可能な範囲で引き継いでいます。`
+  ? `今週の献立から ${count} 種類の食材を集計しました。大人${Math.max(1,Number(shopData().people)||2)}人分として集計しました。購入チェックは可能な範囲で引き継いでいます。`
   : "集計対象の材料が見つかりませんでした。今週（日曜〜土曜）の献立に、レシピ管理に登録した料理名を追加し、材料の数量・単位を確認してください。";
 };
 $("saveShop").onclick=()=>{$("shopHint").textContent="この週のリストを保存しました。";save()};
