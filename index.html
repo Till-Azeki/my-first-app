@@ -67,6 +67,10 @@
   <div class="muted">基本構成：主食（ご飯）＋主菜1品＋副菜2品＋汁物1品。提案内容は確認・変更してから献立に反映します。</div>
  </div>
  <div class="panel">
+  <div class="head"><div><b>直近4週間の夕食傾向</b><div class="muted">登録済みレシピと材料情報から、食材・ジャンル・調理方法の偏りを確認します。</div></div></div>
+  <div id="historyTrend" class="muted">過去の献立を集計しています。</div>
+ </div>
+ <div class="panel">
   <div class="toolbar"><b>7日分の夕食案</b><button class="btn secondary" id="applyWeek">7日分を献立に反映</button></div>
   <div id="proposalDays"><div class="shop-empty">「1週間を提案」を押すと、夕食案を作成します。</div></div>
   <div class="muted" id="proposalHint">提案は登録済みレシピの料理区分・食材分類・調理方法などを参考にした簡易ルールで作成します。栄養価の計算・家族別栄養目標への最適化は、今後の段階で追加します。</div>
@@ -223,59 +227,100 @@ function recipeOptions(category){
  return db.recipes.filter(r=>r.category===category);
 }
 function normalizeFoodTags(r){
- return String(r.food||"").split(/[,、，\s]+/).map(x=>x.trim()).filter(Boolean);
+ const raw=[r.food||"",...(r.ingredients||[]).map(x=>x.name||"")].join(" ");
+ return raw.split(/[,、，\s・]+/).map(x=>x.trim()).filter(Boolean);
 }
-function recentDishCounts(){
- let counts={};
+function recipeFeatures(r){
+ const text=normalizeFoodTags(r).join(" ");
+ const foodGroups=[];
+ if(/鶏|豚|牛|肉|ベーコン|ハム/.test(text))foodGroups.push("肉類");
+ if(/魚|鮭|さけ|鯖|さば|まぐろ|ツナ|えび|海老|いか|たこ|貝|ぶり|あじ|さんま/.test(text))foodGroups.push("魚介類");
+ if(/卵|たまご/.test(text))foodGroups.push("卵");
+ if(/豆腐|納豆|油揚げ|厚揚げ|大豆|豆乳/.test(text))foodGroups.push("大豆製品");
+ if(/玉ねぎ|たまねぎ|ねぎ|にんじん|人参|じゃがいも|大根|キャベツ|白菜|レタス|トマト|きゅうり|ピーマン|なす|ほうれん草|小松菜|きのこ|しめじ|えのき|しいたけ|ごぼう|れんこん|ブロッコリー|野菜/.test(text))foodGroups.push("野菜");
+ if(/きのこ|しめじ|えのき|しいたけ|まいたけ|エリンギ/.test(text))foodGroups.push("きのこ");
+ return {foodGroups:[...new Set(foodGroups)],method:r.method||"未設定",cuisine:r.cuisine||"その他"};
+}
+function recipeForDish(name, category){return db.recipes.find(r=>r.name===name&&(!category||r.category===category))||db.recipes.find(r=>r.name===name)||null}
+function addRecipeToContext(name, context, category){
+ if(!name)return;
+ context.dishCounts[name]=(context.dishCounts[name]||0)+1;
+ const r=recipeForDish(name,category);
+ if(!r)return;
+ const f=recipeFeatures(r);
+ f.foodGroups.forEach(g=>context.foodCounts[g]=(context.foodCounts[g]||0)+1);
+ context.methodCounts[f.method]=(context.methodCounts[f.method]||0)+1;
+ context.cuisineCounts[f.cuisine]=(context.cuisineCounts[f.cuisine]||0)+1;
+}
+function buildHistoryContext(){
+ const context={dishCounts:{},foodCounts:{},methodCounts:{},cuisineCounts:{},recentDays:{},matched:0};
  for(let i=1;i<=28;i++){
-  const d=add(proposalStart,-i), names=(day(d).dinner||"").split("\n").map(x=>x.trim()).filter(Boolean);
-  names.forEach(n=>counts[n]=(counts[n]||0)+1);
+  const d=add(proposalStart,-i),names=(day(d).dinner||"").split("\n").map(n=>n.trim()).filter(Boolean);
+  names.forEach(name=>{
+   context.recentDays[name]=context.recentDays[name]||[];context.recentDays[name].push(i);
+   const before=context.dishCounts[name]||0;addRecipeToContext(name,context);if(context.dishCounts[name]>before&&recipeForDish(name))context.matched++;
+  });
  }
- return counts;
+ return context;
 }
-function chooseRecipe(pool, usedNames, usedFoods, usedMethods, counts){
+function cloneContext(c){return {dishCounts:{...c.dishCounts},foodCounts:{...c.foodCounts},methodCounts:{...c.methodCounts},cuisineCounts:{...c.cuisineCounts},recentDays:Object.fromEntries(Object.entries(c.recentDays).map(([k,v])=>[k,[...v]])),matched:c.matched||0}}
+function scoreRecipe(r, context, usedNames){
+ const f=recipeFeatures(r),recent=context.recentDays[r.name]||[];
+ let score=Math.random()*2;
+ if(usedNames.has(r.name))score-=1000;
+ score-=(context.dishCounts[r.name]||0)*18;
+ if(recent.some(x=>x<=7))score-=24;else if(recent.some(x=>x<=14))score-=12;else if(recent.some(x=>x<=28))score-=5;
+ f.foodGroups.forEach(g=>{score-=(context.foodCounts[g]||0)*2.2});
+ score-=(context.methodCounts[f.method]||0)*1.3;
+ score-=(context.cuisineCounts[f.cuisine]||0)*0.8;
+ return score;
+}
+function recordProposalDay(d,context){
+ addRecipeToContext(d.main,context,"主菜");
+ addRecipeToContext(d.side1,context,"副菜");
+ addRecipeToContext(d.side2,context,"副菜");
+ addRecipeToContext(d.soup,context,"汁物");
+}
+function chooseRecipe(pool, context, usedNames){
  if(!pool.length)return null;
- const ranked=pool.map(r=>{
-  let score=Math.random()*2;
-  if(usedNames.has(r.name))score-=100;
-  score-=(counts[r.name]||0)*8;
-  const foods=normalizeFoodTags(r);
-  foods.forEach(f=>{if(usedFoods.has(f))score-=5});
-  if(r.method&&usedMethods.has(r.method))score-=3;
-  return {r,score,foods};
- }).sort((a,b)=>b.score-a.score);
- const pick=ranked[0];
- usedNames.add(pick.r.name);
- pick.foods.forEach(f=>usedFoods.add(f));
- if(pick.r.method)usedMethods.add(pick.r.method);
- return pick.r;
+ const ranked=pool.map(r=>({r,score:scoreRecipe(r,context,usedNames)})).sort((a,b)=>b.score-a.score);
+ const pick=ranked[0]?.r||null;
+ if(pick)usedNames.add(pick.name);
+ return pick;
 }
-function makeProposalDay(date, previous){
- const usedNames=new Set(),usedFoods=new Set(),usedMethods=new Set(),counts=recentDishCounts();
- let result={date:wk(date),staple:"ご飯",main:"",side1:"",side2:"",soup:"",manual:false};
- // Include prior proposal names for same-day uniqueness if retaining/editing
- const pools={main:recipeOptions("主菜"),side:recipeOptions("副菜"),soup:recipeOptions("汁物")};
- result.main=(previous?.main && db.recipes.some(r=>r.name===previous.main&&r.category==="主菜"))?previous.main:(chooseRecipe(pools.main,usedNames,usedFoods,usedMethods,counts)?.name||"");
- result.side1=(previous?.side1 && db.recipes.some(r=>r.name===previous.side1&&r.category==="副菜"))?previous.side1:(chooseRecipe(pools.side,usedNames,usedFoods,usedMethods,counts)?.name||"");
- if(result.side1)usedNames.add(result.side1);
- result.side2=(previous?.side2 && db.recipes.some(r=>r.name===previous.side2&&r.category==="副菜"&&r.name!==result.side1))?previous.side2:(chooseRecipe(pools.side,usedNames,usedFoods,usedMethods,counts)?.name||"");
- result.soup=(previous?.soup && db.recipes.some(r=>r.name===previous.soup&&r.category==="汁物"))?previous.soup:(chooseRecipe(pools.soup,usedNames,usedFoods,usedMethods,counts)?.name||"");
+function makeProposalDay(date, context){
+ const usedNames=new Set();
+ const result={date:wk(date),staple:"ご飯",main:"",side1:"",side2:"",soup:"",manual:false};
+ const mains=recipeOptions("主菜"),sides=recipeOptions("副菜"),soups=recipeOptions("汁物");
+ result.main=chooseRecipe(mains,context,usedNames)?.name||"";
+ result.side1=chooseRecipe(sides,context,usedNames)?.name||"";
+ result.side2=chooseRecipe(sides,context,usedNames)?.name||"";
+ result.soup=chooseRecipe(soups,context,usedNames)?.name||"";
+ recordProposalDay(result,context);
  return result;
 }
 function generateProposalWeek(){
- const old=proposalData(), oldDays=old?.days||{};
- const keep=old?confirm("すでに提案・編集した内容があります。\nOK：現在の案をできるだけ残して、不足分を再提案\nキャンセル：7日分をすべて作り直す"):false;
+ const old=proposalData(),oldDays=Object.fromEntries((old?.days||[]).map(d=>[d.date,d]));
+ const keep=old?confirm("すでに提案・編集した内容があります。\nOK：手動編集した日を残して、他の日を再提案\nキャンセル：7日分をすべて作り直す"):false;
+ const context=buildHistoryContext();
+ const retained=new Set();
+ if(keep){
+  for(let i=0;i<7;i++){const key=wk(add(proposalStart,i)),prior=oldDays[key];if(prior?.manual){retained.add(key);recordProposalDay(prior,context)}}
+ }
  let days=[];
  for(let i=0;i<7;i++){
-  const date=add(proposalStart,i),key=wk(date),prior=keep&&oldDays[key]?.manual?oldDays[key]:null;
-  days.push(prior?{...prior,date:key}:makeProposalDay(date,null));
+  const date=add(proposalStart,i),key=wk(date),prior=oldDays[key];
+  days.push(retained.has(key)?{...prior,date:key}:makeProposalDay(date,context));
  }
- db.proposals=db.proposals||{};
- db.proposals[proposalKey()]={days,updatedAt:Date.now()};
- save();renderProposal();
+ db.proposals=db.proposals||{};db.proposals[proposalKey()]={days,updatedAt:Date.now()};save();renderProposal();
 }
 function renderProposal(){
  $("proposalPeriod").textContent=fmt(proposalStart,{month:"short",day:"numeric"})+" ～ "+fmt(add(proposalStart,6),{month:"short",day:"numeric"});
+ const history=buildHistoryContext();
+ const top=(obj)=>Object.entries(obj).filter(([k,v])=>k!=="未設定"&&v>0).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k,v])=>`${esc(k)}（${v}回）`).join("・")||"まだ十分なデータがありません";
+ $("historyTrend").innerHTML=history.matched
+  ? `直近28日間の夕食から、登録済みレシピを含む献立を集計しました。<br>よく登場した食材：${top(history.foodCounts)}<br>多かった調理方法：${top(history.methodCounts)}<br>多かった料理ジャンル：${top(history.cuisineCounts)}<br><span class="muted">この傾向を参考に、次の7日分では最近使った料理・食材・調理方法が続きにくいように提案します。</span>`
+  : `直近28日間に集計できる登録済みレシピがまだありません。レシピを献立に登録すると、食材・調理方法・ジャンルの傾向を反映できるようになります。`;
  const data=proposalData();
  if(!data?.days?.length){$("proposalDays").innerHTML='<div class="shop-empty">「1週間を提案」を押すと、夕食案を作成します。</div>';return}
  const optionsFor=(slot)=>{
@@ -298,8 +343,9 @@ function renderProposal(){
   save();
  });
  document.querySelectorAll("[data-redo-day]").forEach(btn=>btn.onclick=()=>{
-  const i=Number(btn.dataset.redoDay),prior=data.days[i];
-  const fresh=makeProposalDay(add(proposalStart,i),null);
+  const i=Number(btn.dataset.redoDay),prior=data.days[i],context=buildHistoryContext();
+  data.days.forEach((d,j)=>{if(j!==i)recordProposalDay(d,context)});
+  const fresh=makeProposalDay(add(proposalStart,i),context);
   fresh.staple=prior.staple||"ご飯";
   data.days[i]=fresh;save();renderProposal();
  });
