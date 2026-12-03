@@ -111,11 +111,20 @@ document.querySelectorAll("[data-plan]").forEach(b=>b.onclick=()=>{let r=db.reci
 $("search").oninput=renderRecipes;$("filter").onchange=renderRecipes;
 
 // Shopping list: Sunday-Saturday aggregation from registered recipes
-let shopStart=(()=>{let d=new Date(today);d.setDate(d.getDate()+((7-d.getDay())%7));return d})();
+let shopStart=(()=>{let d=new Date(today);d.setDate(d.getDate()-d.getDay());return d})();
 function wk(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`}
 function shopData(){return db.shopping[wk(shopStart)]||{items:[]}}
 function isPantry(n){return db.pantry.some(p=>p.trim().toLowerCase()===n.trim().toLowerCase())}
-function qtyNum(s){s=String(s||"").trim();if(!s||/適量|少々|ひとつまみ|お好み/.test(s))return null;if(/^\d+\/\d+$/.test(s)){let [a,b]=s.split("/").map(Number);return b?a/b:null}return /^\d+(\.\d+)?$/.test(s)?Number(s):null}
+function parseIngredientAmount(amount, unit){
+ let raw=String(amount||"").trim(),u=String(unit||"").trim();
+ if(!raw||/適量|少々|ひとつまみ|お好み/.test(raw))return null;
+ let m=raw.match(/^(\d+(?:\.\d+)?|\d+\/\d+)\s*(.*)$/);
+ if(!m)return null;
+ let q=m[1].includes("/")?(()=>{let [a,b]=m[1].split("/").map(Number);return b?a/b:null})():Number(m[1]);
+ if(q===null||!Number.isFinite(q))return null;
+ if(!u&&m[2])u=m[2].trim();
+ return {quantity:q,unit:u};
+}
 function foodCat(n){if(/鶏|豚|牛|肉|ベーコン|ハム/.test(n))return"肉類";if(/魚|鮭|さけ|鯖|さば|まぐろ|ツナ|えび|海老|いか|たこ|貝/.test(n))return"魚介類";if(/卵|たまご|牛乳|チーズ|バター|ヨーグルト/.test(n))return"卵・乳製品";if(/豆腐|納豆|油揚げ|厚揚げ|大豆|豆乳/.test(n))return"大豆製品";if(/米|ごはん|パン|うどん|そば|パスタ|小麦粉|片栗粉|餅/.test(n))return"主食・粉類";if(/玉ねぎ|たまねぎ|ねぎ|にんじん|人参|じゃがいも|大根|キャベツ|白菜|レタス|トマト|きゅうり|ピーマン|なす|ほうれん草|小松菜|きのこ|しめじ|えのき|しいたけ|ごぼう|れんこん|ブロッコリー/.test(n))return"野菜・きのこ";if(/醤油|しょうゆ|塩|砂糖|みりん|酒|酢|油|味噌|みそ|だし|コンソメ|ケチャップ|マヨネーズ|ソース/.test(n))return"調味料";return"その他"}
 function generateItems(){
  let aggregated = {};
@@ -124,13 +133,14 @@ function generateItems(){
   types.forEach(([mealId]) => {
    const dishes = (mealData[mealId] || "").split("\n").map(v => v.trim()).filter(Boolean);
    dishes.forEach(dish => {
-    const recipe = db.recipes.find(item => item.name.trim() === dish);
+    const normalizeDish = value => String(value || "").replace(/[\s　]+/g, "").trim();
+    const recipe = db.recipes.find(item => normalizeDish(item.name) === normalizeDish(dish));
     if (!recipe) return;
     (recipe.ingredients || []).forEach(ingredient => {
      const name = (ingredient.name || "").trim();
-     const quantity = qtyNum(ingredient.amount);
-     const unit = (ingredient.unit || "").trim();
-     if (!name || quantity === null || isPantry(name)) return;
+     const parsed = parseIngredientAmount(ingredient.amount, ingredient.unit);
+     if (!name || !parsed || isPantry(name)) return;
+     const quantity = parsed.quantity, unit = parsed.unit;
      const key = name + "|" + unit;
      if (!aggregated[key]) aggregated[key] = {id:key, name, qty:0, unit, category:foodCat(name), dishes:[], checked:false, manual:false};
      aggregated[key].qty += quantity;
@@ -153,10 +163,16 @@ function renderShopping(){
  countShop()
 }
 function countShop(){let a=shopData().items||[];$("shopCount").textContent=a.filter(x=>x.checked).length+" / "+a.length+" 件 購入済み"}
-function rebuildShop(){let old=shopData().items||[],map={};old.forEach(x=>map[x.id]=x);let fresh=generateItems().map(x=>map[x.id]?{...x,qty:map[x.id].qty,checked:map[x.id].checked}:x),ids=new Set(fresh.map(x=>x.id));fresh.push(...old.filter(x=>x.manual&&!ids.has(x.id)));db.shopping[wk(shopStart)]={items:fresh};save();renderShopping()}
+function rebuildShop(){let old=shopData().items||[],map={};old.forEach(x=>map[x.id]=x);let fresh=generateItems().map(x=>map[x.id]?{...x,checked:map[x.id].checked}:x),ids=new Set(fresh.map(x=>x.id));fresh.push(...old.filter(x=>x.manual&&!ids.has(x.id)));db.shopping[wk(shopStart)]={items:fresh};save();renderShopping()}
 $("shopPrev").onclick=()=>{shopStart=add(shopStart,-7);renderShopping()};
 $("shopNext").onclick=()=>{shopStart=add(shopStart,7);renderShopping()};
-$("rebuildShop").onclick=()=>{rebuildShop();$("shopHint").textContent="再集計しました。数量修正・購入チェックは可能な範囲で引き継いでいます。"};
+$("rebuildShop").onclick=()=>{
+ rebuildShop();
+ const count=(shopData().items||[]).filter(x=>!x.manual).length;
+ $("shopHint").textContent=count
+  ? `今週の献立から ${count} 種類の食材を集計しました。数量修正・購入チェックは可能な範囲で引き継いでいます。`
+  : "集計対象の材料が見つかりませんでした。今週（日曜〜土曜）の献立に、レシピ管理に登録した料理名を追加し、材料の数量・単位を確認してください。";
+};
 $("saveShop").onclick=()=>{$("shopHint").textContent="この週のリストを保存しました。";save()};
 $("addPantry").onclick=()=>{let v=$("pantryInput").value.trim();if(v&&!db.pantry.includes(v)){db.pantry.push(v);save();$("pantryInput").value="";renderPantry()}};
 $("addShopItem").onclick=()=>{let n=prompt("食材名");if(!n?.trim())return;let q=prompt("数量","1")||"",u=prompt("単位","")||"",s=shopData();s.items.push({id:"manual_"+Date.now(),name:n.trim(),qty:q,unit:u,category:foodCat(n),dishes:[],checked:false,manual:true});db.shopping[wk(shopStart)]=s;save();renderShopping()};
