@@ -118,8 +118,28 @@ function isPantry(n){return db.pantry.some(p=>p.trim().toLowerCase()===n.trim().
 function qtyNum(s){s=String(s||"").trim();if(!s||/適量|少々|ひとつまみ|お好み/.test(s))return null;if(/^\d+\/\d+$/.test(s)){let [a,b]=s.split("/").map(Number);return b?a/b:null}return /^\d+(\.\d+)?$/.test(s)?Number(s):null}
 function foodCat(n){if(/鶏|豚|牛|肉|ベーコン|ハム/.test(n))return"肉類";if(/魚|鮭|さけ|鯖|さば|まぐろ|ツナ|えび|海老|いか|たこ|貝/.test(n))return"魚介類";if(/卵|たまご|牛乳|チーズ|バター|ヨーグルト/.test(n))return"卵・乳製品";if(/豆腐|納豆|油揚げ|厚揚げ|大豆|豆乳/.test(n))return"大豆製品";if(/米|ごはん|パン|うどん|そば|パスタ|小麦粉|片栗粉|餅/.test(n))return"主食・粉類";if(/玉ねぎ|たまねぎ|ねぎ|にんじん|人参|じゃがいも|大根|キャベツ|白菜|レタス|トマト|きゅうり|ピーマン|なす|ほうれん草|小松菜|きのこ|しめじ|えのき|しいたけ|ごぼう|れんこん|ブロッコリー/.test(n))return"野菜・きのこ";if(/醤油|しょうゆ|塩|砂糖|みりん|酒|酢|油|味噌|みそ|だし|コンソメ|ケチャップ|マヨネーズ|ソース/.test(n))return"調味料";return"その他"}
 function generateItems(){
- let a={};for(let i=0;i<7;i++){let md=day(add(shopStart,i));types.forEach(([id])=>(md[id]||"").split(/\n/).map(s=>s.trim()).filter(Boolean).forEach(dish=>{let r=db.recipes.find(x=>x.name.trim()===dish);if(!r)return;(r.ingredients||[]).forEach(g=>{let n=(g.name||"").trim(),q=qtyNum(g.amount),u=(g.unit||"").trim();if(!n||q===null||isPantry(n))return;let id=n+"|"+u;if(!a[id])a[id]={id,name:n,qty:0,unit:u,category:foodCat(n),dishes:[],checked:false,manual:false};a[id].qty+=q;if(!a[id].dishes.includes(dish))a[id].dishes.push(dish)})})));
- return Object.values(a).map(x=>({...x,qty:String(Number(x.qty.toFixed(3)))}))
+ let aggregated = {};
+ for (let i = 0; i < 7; i++) {
+  const mealData = day(add(shopStart, i));
+  types.forEach(([mealId]) => {
+   const dishes = (mealData[mealId] || "").split("\n").map(v => v.trim()).filter(Boolean);
+   dishes.forEach(dish => {
+    const recipe = db.recipes.find(item => item.name.trim() === dish);
+    if (!recipe) return;
+    (recipe.ingredients || []).forEach(ingredient => {
+     const name = (ingredient.name || "").trim();
+     const quantity = qtyNum(ingredient.amount);
+     const unit = (ingredient.unit || "").trim();
+     if (!name || quantity === null || isPantry(name)) return;
+     const key = name + "|" + unit;
+     if (!aggregated[key]) aggregated[key] = {id:key, name, qty:0, unit, category:foodCat(name), dishes:[], checked:false, manual:false};
+     aggregated[key].qty += quantity;
+     if (!aggregated[key].dishes.includes(dish)) aggregated[key].dishes.push(dish);
+    });
+   });
+  });
+ }
+ return Object.values(aggregated).map(item => ({...item, qty:String(Number(item.qty.toFixed(3)))}));
 }
 function renderPantry(){ $("pantryChips").innerHTML=db.pantry.map((p,i)=>`<span class="pantry-chip">${esc(p)} <button data-pdel="${i}">×</button></span>`).join("")||'<span class="muted">常備品なし</span>';document.querySelectorAll("[data-pdel]").forEach(b=>b.onclick=()=>{db.pantry.splice(+b.dataset.pdel,1);save();renderPantry()})}
 function renderShopping(){
