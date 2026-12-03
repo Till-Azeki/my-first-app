@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#f7f7f2"><title>わが家の献立ノート</title>
+<style>
+:root{--bg:#f7f7f2;--ink:#26332d;--muted:#78847d;--line:#e7ebe5;--green:#47745d;--soft:#eaf2ec}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Yu Gothic",sans-serif;line-height:1.5}button,input,textarea,select{font:inherit}button{cursor:pointer}.app{max-width:1000px;margin:auto;padding:16px 12px 40px}header{display:flex;align-items:center;gap:10px;margin-bottom:15px}.logo{background:var(--green);color:white;border-radius:13px;padding:9px;font-size:22px}h1{font-size:19px;margin:0}.sub{font-size:12px;color:var(--muted)}.tabs{display:flex;background:#eaf0ea;padding:4px;border-radius:12px;margin-bottom:15px}.tab{flex:1;border:0;background:transparent;padding:10px;border-radius:9px;color:var(--muted);font-weight:bold}.tab.active{background:white;color:var(--green)}.panel{background:white;border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}.grid2{display:grid;grid-template-columns:1.3fr .7fr;gap:12px}.muted{color:var(--muted);font-size:12px}.today{font-size:22px;font-weight:bold;margin:5px 0 12px}.meals{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.mini{background:#f7faf7;padding:9px;border-radius:10px;font-size:12px;overflow-wrap:anywhere}.mini b{display:block;color:var(--green)}.btn{border:0;border-radius:10px;padding:10px 13px;font-weight:bold}.primary{background:var(--green);color:white}.secondary{background:white;border:1px solid var(--line);color:var(--ink)}.danger{background:#fff0ee;color:#a33f35}.quick{display:grid;gap:7px}.toolbar,.head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:12px}.period{font-size:18px;font-weight:bold;min-width:140px;text-align:center}.nav{border:1px solid var(--line);background:white;border-radius:9px;padding:7px 13px}.switch{display:flex;background:#f0f3ef;border-radius:10px;padding:3px}.switch button{border:0;background:none;padding:7px 12px;border-radius:8px}.switch button.active{background:white;color:var(--green);font-weight:bold}.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.dow{text-align:center;font-size:11px;color:var(--muted);padding:4px}.day{min-height:95px;border:1px solid var(--line);border-radius:9px;background:white;text-align:left;padding:5px;min-width:0}.day.sel{outline:2px solid var(--green);background:#f5faf6}.day.other{opacity:.35}.day strong{font-size:12px}.line{font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#5f6e64}.line b{color:var(--green)}.weekday{font-size:10px;color:var(--green);border-top:1px solid var(--line);padding-top:5px;margin-top:5px}.weekday span{display:block;color:var(--ink);font-size:11px;overflow-wrap:anywhere}.editgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.editbox{background:#fafbf9;border:1px solid var(--line);padding:10px;border-radius:11px}.editbox label{font-weight:bold;color:var(--green);font-size:12px}.editbox textarea{width:100%;min-height:75px;border:1px solid var(--line);border-radius:8px;padding:8px;margin-top:5px}.picker{display:flex;gap:4px;margin-top:5px}.picker select{min-width:0;flex:1;font-size:11px;border:1px solid var(--line);border-radius:7px}.picker button{font-size:11px;padding:5px}.recipe-tools{display:flex;gap:7px;margin-bottom:12px;flex-wrap:wrap}.recipe-tools input{flex:1;min-width:150px}.fieldinput,.recipe-tools select{border:1px solid var(--line);border-radius:9px;padding:10px;background:white}.recipes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.recipe{background:white;border:1px solid var(--line);border-radius:14px;padding:13px}.recipe h3{margin:0 0 6px;font-size:16px}.chips{display:flex;gap:4px;flex-wrap:wrap}.chip{font-size:10px;background:var(--soft);color:var(--green);padding:3px 7px;border-radius:20px}.recipe p{font-size:12px;white-space:pre-wrap;margin:8px 0}.actions{display:flex;gap:6px;flex-wrap:wrap}.small{border:1px solid var(--line);background:white;border-radius:8px;padding:6px 9px;font-size:11px}.empty{grid-column:1/-1;text-align:center;color:var(--muted);padding:30px;border:1px dashed var(--line);border-radius:12px}.modalbg{display:none;position:fixed;inset:0;background:#17251dcc;z-index:5;align-items:flex-end;justify-content:center;padding:10px}.modalbg.show{display:flex}.modal{background:white;width:min(720px,100%);max-height:94vh;overflow:auto;border-radius:18px;padding:17px}.modalhead{display:flex;justify-content:space-between;align-items:center}.modalhead h2{font-size:18px}.close{border:0;border-radius:50%;width:34px;height:34px}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.field{display:flex;flex-direction:column;gap:4px}.field.full{grid-column:1/-1}.field label{font-size:12px;font-weight:bold;color:var(--green)}.field input,.field select,.field textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:9px;background:white}.field textarea{min-height:70px}.ingredient{display:grid;grid-template-columns:1.4fr .7fr .7fr 30px;gap:5px;margin:6px 0}.ingredient input{min-width:0;width:100%;border:1px solid var(--line);border-radius:7px;padding:8px;font-size:12px}.modalactions{display:flex;justify-content:flex-end;gap:7px;margin-top:14px}.hide{display:none!important}
+@media(max-width:680px){.grid2{grid-template-columns:1fr}.editgrid{grid-template-columns:1fr}.recipes{grid-template-columns:1fr}.day{min-height:78px;padding:4px}.line{font-size:8px}.formgrid{grid-template-columns:1fr}.field.full{grid-column:auto}.weekday span{font-size:10px}}
+
+.shop-category{font-size:13px;font-weight:bold;color:var(--green);margin:15px 0 7px;border-bottom:1px solid var(--line);padding-bottom:5px}
+.shop-row{display:grid;grid-template-columns:28px minmax(95px,1fr) minmax(75px,.65fr) minmax(65px,.55fr) minmax(95px,1.3fr) 32px;gap:6px;align-items:center;padding:8px 0;border-bottom:1px solid #eef1ed;font-size:12px}
+.shop-row input[type=checkbox]{width:18px;height:18px;accent-color:var(--green)}
+.shop-row input[type=text],.shop-row select{width:100%;min-width:0;border:1px solid var(--line);border-radius:7px;padding:7px;font-size:11px;background:white}
+.shop-row .used{font-size:10px;color:var(--muted);overflow-wrap:anywhere}
+.shop-row.checked .shop-name{text-decoration:line-through;color:#9aa49d}
+.pantry-chip{display:inline-flex;align-items:center;gap:5px;background:var(--soft);color:var(--green);border-radius:18px;padding:5px 8px;margin:3px;font-size:11px}
+.pantry-chip button{border:0;background:none;color:#a33f35;padding:0 2px;font-size:14px}
+.shop-empty{padding:24px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:10px;font-size:12px}
+@media(max-width:680px){.shop-row{grid-template-columns:24px minmax(75px,1fr) minmax(55px,.55fr) minmax(48px,.45fr) 28px}.shop-row .used{grid-column:2/5;grid-row:2;font-size:10px}.shop-row .remove-shop{grid-column:5;grid-row:1}.shop-row input[type=text],.shop-row select{padding:6px}}
+
+
+.proposal-day{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0;background:#fff}
+.proposal-day h3{font-size:14px;margin:0 0 8px}
+.proposal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.proposal-slot{background:#f8faf7;border-radius:8px;padding:8px;min-width:0}
+.proposal-slot label{display:block;font-size:11px;font-weight:bold;color:var(--green);margin-bottom:4px}
+.proposal-slot select{width:100%;min-width:0;border:1px solid var(--line);border-radius:7px;padding:7px;background:white;font-size:12px}
+.proposal-day .toolbar{margin:8px 0 0}
+.proposal-missing{font-size:10px;color:#a36a28;margin-top:4px}
+@media(max-width:680px){.proposal-grid{grid-template-columns:1fr}}
+</style></head><body><main class="app">
+<header><div class="logo">🍽</div><div><h1>わが家の献立ノート</h1><div class="sub">毎日の献立とレシピを、かんたん管理</div></div></header>
+<nav class="tabs"><button class="tab active" data-tab="calendar">📅 献立カレンダー</button><button class="tab" data-tab="recipes">📖 レシピ管理</button><button class="tab" data-tab="shopping">🛒 買い物リスト</button><button class="tab" data-tab="proposal">🍽 夕食提案</button></nav>
+<section id="calendarView">
+<div class="grid2"><div class="panel"><div class="muted">TODAY'S MENU</div><div class="today" id="todayDate"></div><div class="meals" id="todayMeals"></div></div><div class="panel quick"><button class="btn secondary" id="thisWeek">今週の献立を見る</button><button class="btn secondary" id="thisMonth">月間カレンダーを見る</button><button class="btn primary" id="editToday">今日の献立を編集</button></div></div>
+<div class="panel"><div class="toolbar"><div><button class="nav" id="prev">‹</button> <span class="period" id="period"></span> <button class="nav" id="next">›</button></div><div class="switch"><button class="active" data-view="week">週間</button><button data-view="month">月間</button></div></div><div class="cal" id="calendar"></div></div>
+<div class="panel"><div class="head"><div><b id="editTitle">献立を編集</b><div class="muted">直接入力、または登録済みレシピから追加できます。</div></div></div><div class="editgrid">
+<div class="editbox"><label>☀️ 朝食</label><textarea id="breakfast" placeholder="料理名を改行して入力"></textarea><div class="picker"><select id="pickBreakfast"></select><button class="small" data-add="breakfast">追加</button></div></div>
+<div class="editbox"><label>🌤 昼食</label><textarea id="lunch" placeholder="料理名を改行して入力"></textarea><div class="picker"><select id="pickLunch"></select><button class="small" data-add="lunch">追加</button></div></div>
+<div class="editbox"><label>🌙 夕食</label><textarea id="dinner" placeholder="料理名を改行して入力"></textarea><div class="picker"><select id="pickDinner"></select><button class="small" data-add="dinner">追加</button></div></div></div>
+<div class="toolbar" style="margin-top:12px"><div><button class="btn primary" id="saveMeals">献立を保存</button> <button class="btn danger" id="deleteMeals">この日の献立を削除</button></div><span class="muted" id="status">ブラウザに自動保存されます。</span></div></div>
+</section>
+<section id="recipesView" class="hide"><div class="head"><div><h2>レシピ一覧</h2><div class="muted">料理名・材料・分量・調理手順を登録します。</div></div><button class="btn primary" id="newRecipe">＋ レシピを登録</button></div>
+<div class="recipe-tools"><input class="fieldinput" id="search" placeholder="料理名・材料で検索"><select id="filter" class="fieldinput"><option value="">すべての料理区分</option><option>主食</option><option>主菜</option><option>副菜</option><option>汁物</option></select></div><div class="recipes" id="recipeList"></div></section>
+
+<section id="shoppingView" class="hide">
+ <div class="panel">
+  <div class="toolbar"><div><button class="nav" id="shopPrev">‹</button> <span class="period" id="shopPeriod"></span> <button class="nav" id="shopNext">›</button></div><button class="btn primary" id="rebuildShop">献立から再集計</button></div>
+  <div class="muted" id="shopHint">日曜日から土曜日までの献立に登録されたレシピ材料を集計します。</div>
+ </div>
+ <div class="panel">
+  <div class="head"><div><b>常備品リスト</b><div class="muted">ここに登録した調味料などは買い物リストから除外します。</div></div></div>
+  <div id="pantryChips" class="chips"></div>
+  <div class="toolbar" style="margin-top:10px"><input id="pantryInput" class="fieldinput" placeholder="常備品を追加（例：酢）"><button class="btn secondary" id="addPantry">追加</button></div>
+ </div>
+ <div class="panel">
+  <div class="head"><div><b>買い物リスト</b><div class="muted">食材カテゴリ別・使用する料理名つき。数量は必要に応じて編集できます。</div></div><button class="btn secondary" id="addShopItem">＋ 食材を追加</button></div>
+  <div id="shoppingItems"></div>
+  <div class="toolbar" style="margin-top:12px"><span class="muted" id="shopCount"></span><button class="btn secondary" id="saveShop">リストを保存</button></div>
+ </div>
+</section>
+<section id="proposalView" class="hide">
+ <div class="panel">
+  <div class="head"><div><h2>夕食の自動提案</h2><div class="muted">登録済みレシピを優先して、日曜〜土曜の夕食を組み立てます。</div></div></div>
+  <div class="toolbar">
+   <div><button class="nav" id="proposalPrev">‹</button> <span class="period" id="proposalPeriod"></span> <button class="nav" id="proposalNext">›</button></div>
+   <button class="btn primary" id="generateWeek">1週間を提案</button>
+  </div>
+  <div class="muted">基本構成：主食（ご飯）＋主菜1品＋副菜2品＋汁物1品。提案内容は確認・変更してから献立に反映します。</div>
+ </div>
+ <div class="panel">
+  <div class="toolbar"><b>7日分の夕食案</b><button class="btn secondary" id="applyWeek">7日分を献立に反映</button></div>
+  <div id="proposalDays"><div class="shop-empty">「1週間を提案」を押すと、夕食案を作成します。</div></div>
+  <div class="muted" id="proposalHint">提案は登録済みレシピの料理区分・食材分類・調理方法などを参考にした簡易ルールで作成します。栄養価の計算・家族別栄養目標への最適化は、今後の段階で追加します。</div>
+ </div>
+</section>
+</main>
+<div class="modalbg" id="modalbg"><div class="modal"><div class="modalhead"><h2 id="modalTitle">レシピを登録</h2><button class="close" id="close">×</button></div>
+<form id="recipeForm"><div class="formgrid">
+<div class="field full"><label>料理名 *</label><input id="name" required placeholder="例：鶏の照り焼き"></div>
+<div class="field"><label>料理区分</label><select id="category"><option>主菜</option><option>主食</option><option>副菜</option><option>汁物</option></select></div>
+<div class="field"><label>料理ジャンル</label><select id="cuisine"><option>和食</option><option>洋食</option><option>中華</option><option>その他</option></select></div>
+<div class="field"><label>調理方法</label><select id="method"><option>焼く</option><option>煮る</option><option>蒸す</option><option>揚げる</option><option>炒める</option><option>和える</option><option>その他</option></select></div>
+<div class="field"><label>調理時間（分）</label><input id="time" type="number" min="0" placeholder="20"></div>
+<div class="field full"><label>主な食材分類（カンマ区切り）</label><input id="food" placeholder="肉, 野菜, 卵"></div></div>
+<div class="toolbar" style="margin-top:15px"><b>材料・分量</b><button type="button" class="small" id="addIngredient">＋ 材料を追加</button></div><div id="ingredients"></div>
+<div class="field" style="margin-top:12px"><label>調理手順</label><textarea id="steps" placeholder="1. 下準備をする&#10;2. フライパンで焼く"></textarea></div>
+<h3 style="font-size:13px;color:var(--green)">出典情報（任意）</h3><div class="formgrid">
+<div class="field"><label>出典区分</label><select id="sourceType"><option>オリジナル</option><option>料理本</option><option>Webサイト</option><option>SNS</option><option>その他</option></select></div>
+<div class="field"><label>出典名・本の名前</label><input id="sourceName" placeholder="例：わが家の定番レシピ"></div>
+<div class="field"><label>著者・ページなど</label><input id="sourceDetail" placeholder="著者名・p.25"></div>
+<div class="field"><label>URL</label><input id="sourceUrl" type="url" placeholder="https://..."></div></div>
+<div class="modalactions"><button type="button" class="btn secondary" id="cancel">キャンセル</button><button type="submit" class="btn primary">保存</button></div></form></div></div>
+<script>
+const KEY="wagayaMealPlanner_v2",today=new Date();today.setHours(0,0,0,0);let selected=new Date(today),view="week",editing=null;
+let db=(()=>{try{let current=JSON.parse(localStorage.getItem(KEY)||"null");if(current)return{meals:current.meals||{},recipes:current.recipes||[],pantry:current.pantry||["醤油","塩","砂糖","料理酒","みりん","サラダ油"],shopping:current.shopping||{},proposals:current.proposals||{}};let old=JSON.parse(localStorage.getItem("wagayaMealPlanner_v1")||"{}");return{meals:old,recipes:[],pantry:["醤油","塩","砂糖","料理酒","みりん","サラダ油"],shopping:{},proposals:{}}}catch(e){return{meals:{},recipes:[],pantry:["醤油","塩","砂糖","料理酒","みりん","サラダ油"],shopping:{},proposals:{}}}})();
+const $=id=>document.getElementById(id),types=[["breakfast","朝食","朝"],["lunch","昼食","昼"],["dinner","夕食","夕"]];
+function save(){localStorage.setItem(KEY,JSON.stringify(db))}
+function k(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`}
+function add(d,n){let x=new Date(d);x.setDate(x.getDate()+n);return x}
+function start(d){let x=new Date(d);x.setDate(x.getDate()-x.getDay());return x}
+function fmt(d,o){return new Intl.DateTimeFormat("ja-JP",o).format(d)}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function day(d){return db.meals[k(d)]||{breakfast:"",lunch:"",dinner:""}}
+function render(){
+ $("todayDate").textContent=fmt(today,{year:"numeric",month:"long",day:"numeric",weekday:"long"});
+ $("todayMeals").innerHTML=types.map(([id,label])=>`<div class="mini"><b>${label}</b>${day(today)[id]?esc(day(today)[id]).replace(/\n/g,"<br>"):'<span class="muted">未登録</span>'}</div>`).join("");
+ $("period").textContent=view==="week"?`${fmt(start(selected),{month:"short",day:"numeric"})} ～ ${fmt(add(start(selected),6),{month:"short",day:"numeric"})}`:`${selected.getFullYear()}年${selected.getMonth()+1}月`;
+ let cal=$("calendar");cal.innerHTML="";["日","月","火","水","木","金","土"].forEach(x=>{let e=document.createElement("div");e.className="dow";e.textContent=x;cal.append(e)});
+ let first=view==="week"?start(selected):start(new Date(selected.getFullYear(),selected.getMonth(),1)),count=view==="week"?7:42;
+ for(let i=0;i<count;i++){let d=add(first,i),data=day(d),b=document.createElement("button");b.className="day"+(k(d)===k(selected)?" sel":"")+(view==="month"&&d.getMonth()!==selected.getMonth()?" other":"");b.innerHTML=`<strong>${d.getDate()}${view==="week"?"日":""}</strong>${k(d)===k(today)?'<span class="muted"> 今日</span>':""}`+types.map(([id,,short])=>view==="week"?`<div class="weekday">${id==="breakfast"?"朝":id==="lunch"?"昼":"夕"}<span>${data[id]?esc(data[id]).replace(/\n/g,"<br>"):"未登録"}</span></div>`:`<div class="line"><b>${short}</b> ${data[id]?esc(data[id].split("\n")[0]):"－"}</div>`).join("");b.onclick=()=>{selected=d;render()};cal.append(b)}
+ $("editTitle").textContent=fmt(selected,{year:"numeric",month:"long",day:"numeric",weekday:"short"})+" の献立";
+ types.forEach(([id])=>$(id).value=day(selected)[id]||"");
+ refreshPickers();
+}
+function refreshPickers(){types.forEach(([id])=>{let s=$("pick"+id[0].toUpperCase()+id.slice(1));s.innerHTML='<option value="">レシピを選択</option>'+db.recipes.map(r=>`<option value="${esc(r.id)}">${esc(r.name)}</option>`).join("")})}
+function changeTab(tab){$("calendarView").classList.toggle("hide",tab!=="calendar");$("recipesView").classList.toggle("hide",tab!=="recipes");$("shoppingView").classList.toggle("hide",tab!=="shopping");$("proposalView").classList.toggle("hide",tab!=="proposal");document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));if(tab==="recipes")renderRecipes();if(tab==="shopping")renderShopping();if(tab==="proposal")renderProposal()}
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>changeTab(b.dataset.tab));
+document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{view=b.dataset.view;document.querySelectorAll("[data-view]").forEach(x=>x.classList.toggle("active",x===b));render()});
+$("prev").onclick=()=>{selected=view==="week"?add(selected,-7):new Date(selected.getFullYear(),selected.getMonth()-1,1);render()};
+$("next").onclick=()=>{selected=view==="week"?add(selected,7):new Date(selected.getFullYear(),selected.getMonth()+1,1);render()};
+$("thisWeek").onclick=()=>{selected=new Date(today);view="week";render()};
+$("thisMonth").onclick=()=>{selected=new Date(today);view="month";render()};
+$("editToday").onclick=()=>{selected=new Date(today);render();$("breakfast").focus()};
+$("saveMeals").onclick=()=>{let d={};types.forEach(([id])=>d[id]=$(id).value.trim());if(types.some(([id])=>d[id]))db.meals[k(selected)]=d;else delete db.meals[k(selected)];save();render();$("status").textContent="保存しました ✓"};
+$("deleteMeals").onclick=()=>{if(confirm("この日の献立を削除しますか？")){delete db.meals[k(selected)];save();render()}};
+document.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{let id=b.dataset.add,s=$("pick"+id[0].toUpperCase()+id.slice(1)),r=db.recipes.find(x=>x.id===s.value);if(!r){alert("レシピを選択してください");return}$(id).value=$(id).value.trim()?$(id).value.trim()+"\n"+r.name:r.name;s.value=""});
+
+// レシピ登録・編集
+function ingredientRow(v={name:"",amount:"",unit:""}){let row=document.createElement("div");row.className="ingredient";row.innerHTML=`<input placeholder="材料名" value="${esc(v.name)}"><input placeholder="分量" value="${esc(v.amount)}"><input placeholder="単位" value="${esc(v.unit)}"><button type="button" class="danger">×</button>`;row.querySelector("button").onclick=()=>row.remove();$("ingredients").append(row)}
+function openModal(r=null){editing=r?.id||null;$("recipeForm").reset();$("ingredients").innerHTML="";$("modalTitle").textContent=r?"レシピを編集":"レシピを登録";if(r){$("name").value=r.name;$("category").value=r.category;$("cuisine").value=r.cuisine;$("method").value=r.method;$("time").value=r.time||"";$("food").value=r.food||"";$("steps").value=r.steps||"";$("sourceType").value=r.sourceType||"オリジナル";$("sourceName").value=r.sourceName||"";$("sourceDetail").value=r.sourceDetail||"";$("sourceUrl").value=r.sourceUrl||"";(r.ingredients||[]).forEach(ingredientRow)}else ingredientRow();$("modalbg").classList.add("show")}
+function closeModal(){$("modalbg").classList.remove("show");editing=null}
+$("newRecipe").onclick=()=>openModal();$("close").onclick=closeModal;$("cancel").onclick=closeModal;$("addIngredient").onclick=()=>ingredientRow();$("modalbg").onclick=e=>{if(e.target===$("modalbg"))closeModal()};
+$("recipeForm").onsubmit=e=>{e.preventDefault();let ingredients=[...$("ingredients").children].map(row=>{let a=row.querySelectorAll("input");return{name:a[0].value.trim(),amount:a[1].value.trim(),unit:a[2].value.trim()}}).filter(x=>x.name);let r={id:editing||"r"+Date.now()+Math.random().toString(36).slice(2,6),name:$("name").value.trim(),category:$("category").value,cuisine:$("cuisine").value,method:$("method").value,time:$("time").value,food:$("food").value,ingredients,steps:$("steps").value,sourceType:$("sourceType").value,sourceName:$("sourceName").value,sourceDetail:$("sourceDetail").value,sourceUrl:$("sourceUrl").value};if(editing){let i=db.recipes.findIndex(x=>x.id===editing);if(i>=0)db.recipes[i]=r}else db.recipes.unshift(r);save();closeModal();renderRecipes();refreshPickers() };
+function renderRecipes(){let q=$("search").value.toLowerCase().trim(),f=$("filter").value,rs=db.recipes.filter(r=>(!f||r.category===f)&&(!q||[r.name,r.food,r.cuisine,r.method,...r.ingredients.map(x=>x.name)].join(" ").toLowerCase().includes(q)));$("recipeList").innerHTML=rs.length?rs.map(r=>`<article class="recipe"><h3>${esc(r.name)}</h3><div class="chips"><span class="chip">${esc(r.category)}</span><span class="chip">${esc(r.cuisine)}</span><span class="chip">${esc(r.method)}</span>${r.time?`<span class="chip">${esc(r.time)}分</span>`:""}</div><p>主な食材：${esc(r.food||"未設定")}</p><p><b>材料</b><br>${r.ingredients.length?r.ingredients.map(x=>`${esc(x.name)} ${esc(x.amount)}${esc(x.unit)}`).join("<br>"):"未登録"}</p>${r.steps?`<p><b>調理手順</b><br>${esc(r.steps)}</p>`:""}<p class="muted">出典：${esc([r.sourceType,r.sourceName,r.sourceDetail].filter(Boolean).join(" / ")||"未設定")}</p><div class="actions"><button class="small" data-edit="${esc(r.id)}">編集</button><button class="small" data-plan="${esc(r.id)}">献立に追加</button><button class="small" data-del="${esc(r.id)}">削除</button></div></article>`).join(""):'<div class="empty">レシピはまだ登録されていません。<br>「＋ レシピを登録」から登録しましょう。</div>';
+document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>openModal(db.recipes.find(r=>r.id===b.dataset.edit)));
+document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{let r=db.recipes.find(x=>x.id===b.dataset.del);if(confirm("「"+r.name+"」を削除しますか？")){db.recipes=db.recipes.filter(x=>x.id!==r.id);save();renderRecipes();refreshPickers()}});
+document.querySelectorAll("[data-plan]").forEach(b=>b.onclick=()=>{let r=db.recipes.find(x=>x.id===b.dataset.plan);changeTab("calendar");let which=prompt("追加先を入力してください：朝食 / 昼食 / 夕食","夕食"),id=which==="朝食"?"breakfast":which==="昼食"?"lunch":which==="夕食"?"dinner":null;if(!id)return;$(id).value=$(id).value.trim()?$(id).value.trim()+"\n"+r.name:r.name;window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"})})}
+$("search").oninput=renderRecipes;$("filter").onchange=renderRecipes;
+
+// Shopping list: Sunday-Saturday aggregation from registered recipes
+let shopStart=(()=>{let d=new Date(today);d.setDate(d.getDate()-d.getDay());return d})();
+function wk(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`}
+function shopData(){return db.shopping[wk(shopStart)]||{items:[]}}
+function isPantry(n){return db.pantry.some(p=>p.trim().toLowerCase()===n.trim().toLowerCase())}
+function parseIngredientAmount(amount, unit){
+ let raw=String(amount||"").trim(),u=String(unit||"").trim();
+ if(!raw||/適量|少々|ひとつまみ|お好み/.test(raw))return null;
+ let m=raw.match(/^(\d+(?:\.\d+)?|\d+\/\d+)\s*(.*)$/);
+ if(!m)return null;
+ let q=m[1].includes("/")?(()=>{let [a,b]=m[1].split("/").map(Number);return b?a/b:null})():Number(m[1]);
+ if(q===null||!Number.isFinite(q))return null;
+ if(!u&&m[2])u=m[2].trim();
+ return {quantity:q,unit:u};
+}
+function foodCat(n){if(/鶏|豚|牛|肉|ベーコン|ハム/.test(n))return"肉類";if(/魚|鮭|さけ|鯖|さば|まぐろ|ツナ|えび|海老|いか|たこ|貝/.test(n))return"魚介類";if(/卵|たまご|牛乳|チーズ|バター|ヨーグルト/.test(n))return"卵・乳製品";if(/豆腐|納豆|油揚げ|厚揚げ|大豆|豆乳/.test(n))return"大豆製品";if(/米|ごはん|パン|うどん|そば|パスタ|小麦粉|片栗粉|餅/.test(n))return"主食・粉類";if(/玉ねぎ|たまねぎ|ねぎ|にんじん|人参|じゃがいも|大根|キャベツ|白菜|レタス|トマト|きゅうり|ピーマン|なす|ほうれん草|小松菜|きのこ|しめじ|えのき|しいたけ|ごぼう|れんこん|ブロッコリー/.test(n))return"野菜・きのこ";if(/醤油|しょうゆ|塩|砂糖|みりん|酒|酢|油|味噌|みそ|だし|コンソメ|ケチャップ|マヨネーズ|ソース/.test(n))return"調味料";return"その他"}
+function generateItems(){
+ let aggregated = {};
+ for (let i = 0; i < 7; i++) {
+  const mealData = day(add(shopStart, i));
+  types.forEach(([mealId]) => {
+   const dishes = (mealData[mealId] || "").split("\n").map(v => v.trim()).filter(Boolean);
+   dishes.forEach(dish => {
+    const normalizeDish = value => String(value || "").replace(/[\s　]+/g, "").trim();
+    const recipe = db.recipes.find(item => normalizeDish(item.name) === normalizeDish(dish));
+    if (!recipe) return;
+    (recipe.ingredients || []).forEach(ingredient => {
+     const name = (ingredient.name || "").trim();
+     const parsed = parseIngredientAmount(ingredient.amount, ingredient.unit);
+     if (!name || !parsed || isPantry(name)) return;
+     const quantity = parsed.quantity, unit = parsed.unit;
+     const key = name + "|" + unit;
+     if (!aggregated[key]) aggregated[key] = {id:key, name, qty:0, unit, category:foodCat(name), dishes:[], checked:false, manual:false};
+     aggregated[key].qty += quantity;
+     if (!aggregated[key].dishes.includes(dish)) aggregated[key].dishes.push(dish);
+    });
+   });
+  });
+ }
+ return Object.values(aggregated).map(item => ({...item, qty:String(Number(item.qty.toFixed(3)))}));
+}
+function renderPantry(){ $("pantryChips").innerHTML=db.pantry.map((p,i)=>`<span class="pantry-chip">${esc(p)} <button data-pdel="${i}">×</button></span>`).join("")||'<span class="muted">常備品なし</span>';document.querySelectorAll("[data-pdel]").forEach(b=>b.onclick=()=>{db.pantry.splice(+b.dataset.pdel,1);save();renderPantry()})}
+function renderShopping(){
+ $("shopPeriod").textContent=fmt(shopStart,{month:"short",day:"numeric"})+" ～ "+fmt(add(shopStart,6),{month:"short",day:"numeric"});
+ renderPantry();let items=shopData().items||[],cats=["野菜・きのこ","肉類","魚介類","卵・乳製品","大豆製品","主食・粉類","調味料","その他"],groups={};
+ items.forEach(x=>(groups[x.category||"その他"]??=[]).push(x));
+ $("shoppingItems").innerHTML=items.length?cats.filter(c=>groups[c]?.length).map(c=>`<div class="shop-category">${c}</div>`+groups[c].map(x=>`<div class="shop-row ${x.checked?"checked":""}"><input type="checkbox" data-check="${esc(x.id)}" ${x.checked?"checked":""}><input class="shop-name" data-field="name" data-id="${esc(x.id)}" value="${esc(x.name)}"><input data-field="qty" data-id="${esc(x.id)}" value="${esc(x.qty)}"><input data-field="unit" data-id="${esc(x.id)}" value="${esc(x.unit)}"><div class="used">${esc((x.dishes||[]).join("・")||"手動追加")}</div><button class="small remove-shop" data-rm="${esc(x.id)}">×</button></div>`).join("")).join(""):'<div class="shop-empty">買い物リストはまだありません。<br>「献立から再集計」を押してください。</div>';
+ document.querySelectorAll("[data-check]").forEach(b=>b.onchange=()=>{let x=items.find(v=>v.id===b.dataset.check);x.checked=b.checked;save();b.closest(".shop-row").classList.toggle("checked",b.checked);countShop()});
+ document.querySelectorAll("[data-field]").forEach(b=>b.onchange=()=>{let x=items.find(v=>v.id===b.dataset.id);x[b.dataset.field]=b.value;save()});
+ document.querySelectorAll("[data-rm]").forEach(b=>b.onclick=()=>{let s=shopData();s.items=s.items.filter(v=>v.id!==b.dataset.rm);save();renderShopping()});
+ countShop()
+}
+function countShop(){let a=shopData().items||[];$("shopCount").textContent=a.filter(x=>x.checked).length+" / "+a.length+" 件 購入済み"}
+function rebuildShop(){let old=shopData().items||[],map={};old.forEach(x=>map[x.id]=x);let fresh=generateItems().map(x=>map[x.id]?{...x,checked:map[x.id].checked}:x),ids=new Set(fresh.map(x=>x.id));fresh.push(...old.filter(x=>x.manual&&!ids.has(x.id)));db.shopping[wk(shopStart)]={items:fresh};save();renderShopping()}
+$("shopPrev").onclick=()=>{shopStart=add(shopStart,-7);renderShopping()};
+$("shopNext").onclick=()=>{shopStart=add(shopStart,7);renderShopping()};
+$("rebuildShop").onclick=()=>{
+ rebuildShop();
+ const count=(shopData().items||[]).filter(x=>!x.manual).length;
+ $("shopHint").textContent=count
+  ? `今週の献立から ${count} 種類の食材を集計しました。数量修正・購入チェックは可能な範囲で引き継いでいます。`
+  : "集計対象の材料が見つかりませんでした。今週（日曜〜土曜）の献立に、レシピ管理に登録した料理名を追加し、材料の数量・単位を確認してください。";
+};
+$("saveShop").onclick=()=>{$("shopHint").textContent="この週のリストを保存しました。";save()};
+$("addPantry").onclick=()=>{let v=$("pantryInput").value.trim();if(v&&!db.pantry.includes(v)){db.pantry.push(v);save();$("pantryInput").value="";renderPantry()}};
+$("addShopItem").onclick=()=>{let n=prompt("食材名");if(!n?.trim())return;let q=prompt("数量","1")||"",u=prompt("単位","")||"",s=shopData();s.items.push({id:"manual_"+Date.now(),name:n.trim(),qty:q,unit:u,category:foodCat(n),dishes:[],checked:false,manual:true});db.shopping[wk(shopStart)]=s;save();renderShopping()};
+
+
+// Stage 4: weekly dinner proposal (registered recipes first)
+let proposalStart = new Date(shopStart);
+const proposalSlots = [
+ ["staple","主食","ご飯",null],
+ ["main","主菜","", "主菜"],
+ ["side1","副菜①","", "副菜"],
+ ["side2","副菜②","", "副菜"],
+ ["soup","汁物","", "汁物"]
+];
+function proposalKey(){return wk(proposalStart)}
+function proposalData(){return db.proposals?.[proposalKey()] || null}
+function recipeOptions(category){
+ return db.recipes.filter(r=>r.category===category);
+}
+function normalizeFoodTags(r){
+ return String(r.food||"").split(/[,、，\s]+/).map(x=>x.trim()).filter(Boolean);
+}
+function recentDishCounts(){
+ let counts={};
+ for(let i=1;i<=28;i++){
+  const d=add(proposalStart,-i), names=(day(d).dinner||"").split("\n").map(x=>x.trim()).filter(Boolean);
+  names.forEach(n=>counts[n]=(counts[n]||0)+1);
+ }
+ return counts;
+}
+function chooseRecipe(pool, usedNames, usedFoods, usedMethods, counts){
+ if(!pool.length)return null;
+ const ranked=pool.map(r=>{
+  let score=Math.random()*2;
+  if(usedNames.has(r.name))score-=100;
+  score-=(counts[r.name]||0)*8;
+  const foods=normalizeFoodTags(r);
+  foods.forEach(f=>{if(usedFoods.has(f))score-=5});
+  if(r.method&&usedMethods.has(r.method))score-=3;
+  return {r,score,foods};
+ }).sort((a,b)=>b.score-a.score);
+ const pick=ranked[0];
+ usedNames.add(pick.r.name);
+ pick.foods.forEach(f=>usedFoods.add(f));
+ if(pick.r.method)usedMethods.add(pick.r.method);
+ return pick.r;
+}
+function makeProposalDay(date, previous){
+ const usedNames=new Set(),usedFoods=new Set(),usedMethods=new Set(),counts=recentDishCounts();
+ let result={date:wk(date),staple:"ご飯",main:"",side1:"",side2:"",soup:"",manual:false};
+ // Include prior proposal names for same-day uniqueness if retaining/editing
+ const pools={main:recipeOptions("主菜"),side:recipeOptions("副菜"),soup:recipeOptions("汁物")};
+ result.main=(previous?.main && db.recipes.some(r=>r.name===previous.main&&r.category==="主菜"))?previous.main:(chooseRecipe(pools.main,usedNames,usedFoods,usedMethods,counts)?.name||"");
+ result.side1=(previous?.side1 && db.recipes.some(r=>r.name===previous.side1&&r.category==="副菜"))?previous.side1:(chooseRecipe(pools.side,usedNames,usedFoods,usedMethods,counts)?.name||"");
+ if(result.side1)usedNames.add(result.side1);
+ result.side2=(previous?.side2 && db.recipes.some(r=>r.name===previous.side2&&r.category==="副菜"&&r.name!==result.side1))?previous.side2:(chooseRecipe(pools.side,usedNames,usedFoods,usedMethods,counts)?.name||"");
+ result.soup=(previous?.soup && db.recipes.some(r=>r.name===previous.soup&&r.category==="汁物"))?previous.soup:(chooseRecipe(pools.soup,usedNames,usedFoods,usedMethods,counts)?.name||"");
+ return result;
+}
+function generateProposalWeek(){
+ const old=proposalData(), oldDays=old?.days||{};
+ const keep=old?confirm("すでに提案・編集した内容があります。\nOK：現在の案をできるだけ残して、不足分を再提案\nキャンセル：7日分をすべて作り直す"):false;
+ let days=[];
+ for(let i=0;i<7;i++){
+  const date=add(proposalStart,i),key=wk(date),prior=keep&&oldDays[key]?.manual?oldDays[key]:null;
+  days.push(prior?{...prior,date:key}:makeProposalDay(date,null));
+ }
+ db.proposals=db.proposals||{};
+ db.proposals[proposalKey()]={days,updatedAt:Date.now()};
+ save();renderProposal();
+}
+function renderProposal(){
+ $("proposalPeriod").textContent=fmt(proposalStart,{month:"short",day:"numeric"})+" ～ "+fmt(add(proposalStart,6),{month:"short",day:"numeric"});
+ const data=proposalData();
+ if(!data?.days?.length){$("proposalDays").innerHTML='<div class="shop-empty">「1週間を提案」を押すと、夕食案を作成します。</div>';return}
+ const optionsFor=(slot)=>{
+  if(slot==="staple")return ["ご飯","パン","麺類","その他"];
+  const cat=slot==="main"?"主菜":slot==="soup"?"汁物":"副菜";
+  return recipeOptions(cat).map(r=>r.name);
+ };
+ $("proposalDays").innerHTML=data.days.map((d,i)=>{
+  const date=add(proposalStart,i),label=fmt(date,{month:"numeric",day:"numeric",weekday:"short"});
+  return `<div class="proposal-day"><h3>${label}</h3><div class="proposal-grid">${proposalSlots.map(([slot,title,defaultValue])=>{
+   const opts=optionsFor(slot),value=d[slot]||defaultValue;
+   const has=value&&opts.includes(value);
+   return `<div class="proposal-slot"><label>${title}</label><select data-proposal-day="${i}" data-slot="${slot}"><option value="">${slot==="staple"?"選択してください":"レシピ不足・未選択"}</option>${opts.map(o=>`<option value="${esc(o)}" ${o===value?"selected":""}>${esc(o)}</option>`).join("")}${value&&!has?`<option value="${esc(value)}" selected>${esc(value)}（現在の案）</option>`:""}</select>${slot!=="staple"&&!opts.length?'<div class="proposal-missing">この区分のレシピがありません。レシピ管理で登録してください。</div>':""}</div>`;
+  }).join("")}</div><div class="toolbar"><button class="small" data-redo-day="${i}">この日だけ再提案</button><span class="muted">${["主菜","副菜","副菜","汁物"].filter((c,j)=>!d[["main","side1","side2","soup"][j]]).length? "未登録レシピの枠があります": "提案済み"}</span></div></div>`;
+ }).join("");
+ document.querySelectorAll("[data-proposal-day]").forEach(sel=>sel.onchange=()=>{
+  const i=Number(sel.dataset.proposalDay),slot=sel.dataset.slot;
+  data.days[i][slot]=sel.value;
+  data.days[i].manual=true;
+  save();
+ });
+ document.querySelectorAll("[data-redo-day]").forEach(btn=>btn.onclick=()=>{
+  const i=Number(btn.dataset.redoDay),prior=data.days[i];
+  const fresh=makeProposalDay(add(proposalStart,i),null);
+  fresh.staple=prior.staple||"ご飯";
+  data.days[i]=fresh;save();renderProposal();
+ });
+}
+function applyProposalWeek(){
+ const data=proposalData();
+ if(!data?.days?.length){alert("先に1週間の提案を作成してください。");return}
+ const editedDates=data.days.filter(d=>d.manual).map(d=>d.date);
+ let keepDates=[];
+ if(editedDates.length){
+  const keep=confirm("手動で編集した日を残しますか？\nOK：残す\nキャンセル：提案内容で上書き");
+  if(keep)keepDates=editedDates;
+ }
+ data.days.forEach(d=>{
+  if(keepDates.includes(d.date))return;
+  const dinner=[d.staple||"ご飯",d.main,d.side1,d.side2,d.soup].filter(Boolean).join("\n");
+  if(dinner)db.meals[d.date]={...(db.meals[d.date]||{breakfast:"",lunch:""}),dinner};
+  else if(db.meals[d.date]){delete db.meals[d.date].dinner;if(!db.meals[d.date].breakfast&&!db.meals[d.date].lunch)delete db.meals[d.date]}
+ });
+ save();alert("夕食案をカレンダーに反映しました。買い物リストは「献立から再集計」で更新してください。");
+}
+$("generateWeek").onclick=generateProposalWeek;
+$("applyWeek").onclick=applyProposalWeek;
+$("proposalPrev").onclick=()=>{proposalStart=add(proposalStart,-7);renderProposal()};
+$("proposalNext").onclick=()=>{proposalStart=add(proposalStart,7);renderProposal()};
+
+render();
+</script></body></html>
