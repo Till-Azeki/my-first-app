@@ -28,8 +28,25 @@
 .balance-score{font-size:25px;font-weight:800;color:var(--green)}.balance-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.balance-metric{background:#f8faf7;border-radius:10px;padding:11px}.balance-bar{height:8px;background:#e8eee8;border-radius:9px;overflow:hidden;margin:6px 0}.balance-bar span{display:block;height:100%;background:var(--green);border-radius:9px}.balance-day{border-top:1px solid var(--line);padding:10px 0}.balance-meal{font-size:12px;margin:4px 0}.balance-note{font-size:12px;padding:8px 10px;background:#f8faf7;border-radius:8px;margin:6px 0}.balance-warn{color:#9a6225}.balance-good{color:var(--green)}@media(max-width:680px){.balance-grid{grid-template-columns:1fr}}
 
 .ocr-panel{background:#f8faf7;border:1px solid var(--line);border-radius:13px;padding:12px;margin:0 0 13px}.ocr-preview{display:none;max-width:100%;max-height:260px;object-fit:contain;border-radius:9px;margin-top:9px}.ocr-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}.ocr-status{font-size:12px;color:var(--muted);margin-top:8px;white-space:pre-wrap}.ocr-raw{width:100%;min-height:110px;border:1px solid var(--line);border-radius:8px;padding:9px;font-size:12px;margin-top:8px}
-</style><script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script></head><body><main class="app">
+</style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script></head><body><main class="app">
 <header><div class="logo">🍽</div><div><h1>わが家の献立ノート</h1><div class="sub">毎日の献立とレシピを、かんたん管理</div></div></header>
+
+<section class="panel" id="cloudPanel" style="border-color:#cbdccf">
+ <div class="head"><div><b>☁️ 家族共有（Supabase）</b><div class="muted" id="cloudStatus">未接続：この端末内に保存されています。</div></div><button class="small" id="cloudToggle">接続設定</button></div>
+ <div id="cloudSettings" class="hide">
+  <div class="formgrid">
+   <div class="field"><label>メールアドレス</label><input id="cloudEmail" type="email" autocomplete="username" placeholder="登録したメールアドレス"></div>
+   <div class="field"><label>パスワード</label><input id="cloudPassword" type="password" autocomplete="current-password" placeholder="Supabaseのログインパスワード"></div>
+   <div class="field full"><label>Publishable key</label><input id="cloudKey" type="password" autocomplete="off" placeholder="sb_publishable_..."></div>
+  </div>
+  <div class="toolbar" style="margin-top:10px">
+   <button class="btn primary" id="cloudLogin">ログインして同期を開始</button>
+   <button class="btn secondary" id="cloudLogout">ログアウト</button>
+  </div>
+  <div class="muted">Project URLと家族グループIDは設定済みです。Publishable keyはブラウザに保存します。Secret keyやDBパスワードは入力しないでください。</div>
+ </div>
+</section>
+
 <nav class="tabs"><button class="tab active" data-tab="calendar">📅 献立カレンダー</button><button class="tab" data-tab="recipes">📖 レシピ管理</button><button class="tab" data-tab="shopping">🛒 買い物リスト</button><button class="tab" data-tab="proposal">🍽 夕食提案</button><button class="tab" data-tab="balance">📊 バランス評価</button></nav>
 <section id="calendarView">
 <div class="grid2"><div class="panel"><div class="muted">TODAY'S MENU</div><div class="today" id="todayDate"></div><div class="meals" id="todayMeals"></div></div><div class="panel quick"><button class="btn secondary" id="thisWeek">今週の献立を見る</button><button class="btn secondary" id="thisMonth">月間カレンダーを見る</button><button class="btn primary" id="editToday">今日の献立を編集</button></div></div>
@@ -109,7 +126,88 @@
 const KEY="wagayaMealPlanner_v2",today=new Date();today.setHours(0,0,0,0);let selected=new Date(today),view="week",editing=null;
 let db=(()=>{try{let current=JSON.parse(localStorage.getItem(KEY)||"null");if(current)return{meals:current.meals||{},recipes:current.recipes||[],pantry:current.pantry||["醤油","塩","砂糖","料理酒","みりん","サラダ油"],shopping:current.shopping||{},proposals:current.proposals||{}};let old=JSON.parse(localStorage.getItem("wagayaMealPlanner_v1")||"{}");return{meals:old,recipes:[],pantry:["醤油","塩","砂糖","料理酒","みりん","サラダ油"],shopping:{},proposals:{}}}catch(e){return{meals:{},recipes:[],pantry:["醤油","塩","砂糖","料理酒","みりん","サラダ油"],shopping:{},proposals:{}}}})();
 const $=id=>document.getElementById(id),types=[["breakfast","朝食","朝"],["lunch","昼食","昼"],["dinner","夕食","夕"]];
-function save(){localStorage.setItem(KEY,JSON.stringify(db))}
+
+const SUPABASE_URL="https://vpnzyuqaknrredhytkvb.supabase.co";
+const HOUSEHOLD_ID="dd83d049-b5f8-40c1-917a-cb83e06a61b5";
+const CLOUD_KEY_STORAGE="wagayaMealPlanner_supabase_publishable_key";
+let supabaseClient=null, cloudUser=null, cloudReady=false, cloudLoading=false;
+function setCloudStatus(message){$("cloudStatus").textContent=message}
+function getSupabase(){
+ const key=localStorage.getItem(CLOUD_KEY_STORAGE)||"";
+ if(!key || !window.supabase?.createClient)return null;
+ if(!supabaseClient)supabaseClient=window.supabase.createClient(SUPABASE_URL,key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+ return supabaseClient;
+}
+function save(){
+ localStorage.setItem(KEY,JSON.stringify(db));
+ if(cloudReady && !cloudLoading) syncCloud().catch(err=>{console.error(err);setCloudStatus("クラウド保存に失敗しました。通信状態とログインを確認してください。")});
+}
+function hasAppData(state){
+ return !!(state && typeof state==="object" && (
+  Object.keys(state.meals||{}).length || (state.recipes||[]).length ||
+  Object.keys(state.shopping||{}).length || (state.proposals && Object.keys(state.proposals).length) ||
+  (state.pantry||[]).length
+ ));
+}
+async function syncCloud(){
+ if(!cloudReady || !cloudUser)return;
+ const client=getSupabase();if(!client)return;
+ const payload={household_id:HOUSEHOLD_ID,state:db,updated_at:new Date().toISOString(),updated_by:cloudUser.id};
+ const {error}=await client.from("household_app_state").upsert(payload,{onConflict:"household_id"});
+ if(error)throw error;
+ setCloudStatus("☁️ クラウドに保存済み（家族グループ：わが家）");
+}
+async function connectCloud(){
+ const key=$("cloudKey").value.trim();
+ const email=$("cloudEmail").value.trim();
+ const password=$("cloudPassword").value;
+ if(!key.startsWith("sb_publishable_")){alert("Publishable key（sb_publishable_で始まるキー）を入力してください。");return}
+ if(!email||!password){alert("メールアドレスとパスワードを入力してください。");return}
+ localStorage.setItem(CLOUD_KEY_STORAGE,key);supabaseClient=null;
+ const client=getSupabase();if(!client){alert("Supabaseライブラリを読み込めませんでした。通信環境を確認してください。");return}
+ setCloudStatus("Supabaseにログインしています…");
+ const {data,error}=await client.auth.signInWithPassword({email,password});
+ if(error){setCloudStatus("ログインできませんでした。");alert("ログインエラー："+error.message);return}
+ cloudUser=data.user;
+ const {data:row,error:readError}=await client.from("household_app_state").select("state,updated_at").eq("household_id",HOUSEHOLD_ID).maybeSingle();
+ if(readError){cloudReady=false;setCloudStatus("共有データを読み込めませんでした。");alert("共有データ読込エラー："+readError.message);return}
+ const cloudState=row?.state;
+ if(hasAppData(cloudState)){
+  const useCloud=confirm("Supabaseに既存の献立データがあります。\nOK：クラウドのデータをこの端末に読み込む\nキャンセル：この端末のデータでクラウドを上書きする");
+  if(useCloud){
+   cloudLoading=true;
+   db={meals:cloudState.meals||{},recipes:cloudState.recipes||[],pantry:cloudState.pantry||[],shopping:cloudState.shopping||{},proposals:cloudState.proposals||{}};
+   localStorage.setItem(KEY,JSON.stringify(db));cloudLoading=false;
+  }
+ } else {
+  const localHas=hasAppData(db);
+  if(localHas){
+   const upload=confirm("クラウド側はまだ空です。この端末にある献立・レシピをクラウドへ初回登録しますか？\nOK：この端末のデータをクラウドへ保存\nキャンセル：空のクラウドデータを読み込む");
+   if(!upload){db={meals:{},recipes:[],pantry:[],shopping:{},proposals:{}};localStorage.setItem(KEY,JSON.stringify(db))}
+  }
+ }
+ cloudReady=true;
+ await syncCloud();
+ $("cloudPassword").value="";
+ $("cloudSettings").classList.add("hide");
+ render();renderRecipes();renderShopping();
+}
+async function restoreCloudSession(){
+ const key=localStorage.getItem(CLOUD_KEY_STORAGE);if(!key)return;
+ const client=getSupabase();if(!client)return;
+ const {data}=await client.auth.getSession();
+ if(!data.session)return;
+ cloudUser=data.session.user;
+ const {data:row,error}=await client.from("household_app_state").select("state").eq("household_id",HOUSEHOLD_ID).maybeSingle();
+ if(error){setCloudStatus("クラウド再接続に失敗しました。接続設定から再ログインしてください。");return}
+ if(hasAppData(row?.state)){
+  cloudLoading=true;const s=row.state;
+  db={meals:s.meals||{},recipes:s.recipes||[],pantry:s.pantry||[],shopping:s.shopping||{},proposals:s.proposals||{}};
+  localStorage.setItem(KEY,JSON.stringify(db));cloudLoading=false;
+ }
+ cloudReady=true;setCloudStatus("☁️ 家族グループ「わが家」と同期中");
+}
+
 function k(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`}
 function add(d,n){let x=new Date(d);x.setDate(x.getDate()+n);return x}
 function start(d){let x=new Date(d);x.setDate(x.getDate()-x.getDay());return x}
@@ -476,6 +574,13 @@ $("generateWeek").onclick=generateProposalWeek;
 $("applyWeek").onclick=applyProposalWeek;
 $("proposalPrev").onclick=()=>{proposalStart=add(proposalStart,-7);renderProposal()};
 $("proposalNext").onclick=()=>{proposalStart=add(proposalStart,7);renderProposal()};
+
+
+$("cloudToggle").onclick=()=>$("cloudSettings").classList.toggle("hide");
+$("cloudLogin").onclick=()=>connectCloud().catch(err=>{console.error(err);setCloudStatus("同期エラーが発生しました。");alert("同期エラー："+(err.message||err))});
+$("cloudLogout").onclick=async()=>{if(!supabaseClient){cloudReady=false;cloudUser=null;setCloudStatus("未接続：この端末内に保存されています。");return}await supabaseClient.auth.signOut();cloudReady=false;cloudUser=null;setCloudStatus("ログアウトしました。端末内のデータは残っています。")};
+$("cloudKey").value=localStorage.getItem(CLOUD_KEY_STORAGE)||"";
+restoreCloudSession().catch(err=>{console.error(err);setCloudStatus("クラウド再接続に失敗しました。接続設定から再ログインしてください。")});
 
 render();
 </script></body></html>
