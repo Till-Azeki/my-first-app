@@ -25,9 +25,10 @@
 .proposal-day .toolbar{margin:8px 0 0}
 .proposal-missing{font-size:10px;color:#a36a28;margin-top:4px}
 @media(max-width:680px){.proposal-grid{grid-template-columns:1fr}}
+.balance-score{font-size:25px;font-weight:800;color:var(--green)}.balance-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.balance-metric{background:#f8faf7;border-radius:10px;padding:11px}.balance-bar{height:8px;background:#e8eee8;border-radius:9px;overflow:hidden;margin:6px 0}.balance-bar span{display:block;height:100%;background:var(--green);border-radius:9px}.balance-day{border-top:1px solid var(--line);padding:10px 0}.balance-meal{font-size:12px;margin:4px 0}.balance-note{font-size:12px;padding:8px 10px;background:#f8faf7;border-radius:8px;margin:6px 0}.balance-warn{color:#9a6225}.balance-good{color:var(--green)}@media(max-width:680px){.balance-grid{grid-template-columns:1fr}}
 </style></head><body><main class="app">
 <header><div class="logo">🍽</div><div><h1>わが家の献立ノート</h1><div class="sub">毎日の献立とレシピを、かんたん管理</div></div></header>
-<nav class="tabs"><button class="tab active" data-tab="calendar">📅 献立カレンダー</button><button class="tab" data-tab="recipes">📖 レシピ管理</button><button class="tab" data-tab="shopping">🛒 買い物リスト</button><button class="tab" data-tab="proposal">🍽 夕食提案</button></nav>
+<nav class="tabs"><button class="tab active" data-tab="calendar">📅 献立カレンダー</button><button class="tab" data-tab="recipes">📖 レシピ管理</button><button class="tab" data-tab="shopping">🛒 買い物リスト</button><button class="tab" data-tab="proposal">🍽 夕食提案</button><button class="tab" data-tab="balance">📊 バランス評価</button></nav>
 <section id="calendarView">
 <div class="grid2"><div class="panel"><div class="muted">TODAY'S MENU</div><div class="today" id="todayDate"></div><div class="meals" id="todayMeals"></div></div><div class="panel quick"><button class="btn secondary" id="thisWeek">今週の献立を見る</button><button class="btn secondary" id="thisMonth">月間カレンダーを見る</button><button class="btn primary" id="editToday">今日の献立を編集</button></div></div>
 <div class="panel"><div class="toolbar"><div><button class="nav" id="prev">‹</button> <span class="period" id="period"></span> <button class="nav" id="next">›</button></div><div class="switch"><button class="active" data-view="week">週間</button><button data-view="month">月間</button></div></div><div class="cal" id="calendar"></div></div>
@@ -72,9 +73,16 @@
  </div>
  <div class="panel">
   <div class="toolbar"><b>7日分の夕食案</b><button class="btn secondary" id="applyWeek">7日分を献立に反映</button></div>
-  <div id="proposalDays"><div class="shop-empty">「1週間を提案」を押すと、夕食案を作成します。</div></div>
+  <div id="proposalDays"><div class="shop-empty">「1週間を提案」を押すと、夕食案を作成します。</div></div><div id="proposalBalance"></div>
   <div class="muted" id="proposalHint">提案は登録済みレシピの料理区分・食材分類・調理方法などを参考にした簡易ルールで作成します。栄養価の計算・家族別栄養目標への最適化は、今後の段階で追加します。</div>
  </div>
+</section>
+<section id="balanceView" class="hide">
+ <div class="panel">
+  <div class="toolbar"><div><button class="nav" id="balancePrev">‹</button> <span class="period" id="balancePeriod"></span> <button class="nav" id="balanceNext">›</button></div><button class="btn secondary" id="balanceRefresh">最新の献立で再評価</button></div>
+  <div class="muted">朝食・昼食・夕食を対象に、登録済みレシピの材料・食材分類・料理ジャンル・調理方法と料理名から傾向を評価します。栄養素や摂取量を測定するものではなく、献立の多様性を確認する目安です。</div>
+ </div>
+ <div id="balanceReport"></div>
 </section>
 </main>
 <div class="modalbg" id="modalbg"><div class="modal"><div class="modalhead"><h2 id="modalTitle">レシピを登録</h2><button class="close" id="close">×</button></div>
@@ -117,7 +125,7 @@ function render(){
  refreshPickers();
 }
 function refreshPickers(){types.forEach(([id])=>{let s=$("pick"+id[0].toUpperCase()+id.slice(1));s.innerHTML='<option value="">レシピを選択</option>'+db.recipes.map(r=>`<option value="${esc(r.id)}">${esc(r.name)}</option>`).join("")})}
-function changeTab(tab){$("calendarView").classList.toggle("hide",tab!=="calendar");$("recipesView").classList.toggle("hide",tab!=="recipes");$("shoppingView").classList.toggle("hide",tab!=="shopping");$("proposalView").classList.toggle("hide",tab!=="proposal");document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));if(tab==="recipes")renderRecipes();if(tab==="shopping")renderShopping();if(tab==="proposal")renderProposal()}
+function changeTab(tab){$("calendarView").classList.toggle("hide",tab!=="calendar");$("recipesView").classList.toggle("hide",tab!=="recipes");$("shoppingView").classList.toggle("hide",tab!=="shopping");$("proposalView").classList.toggle("hide",tab!=="proposal");$("balanceView").classList.toggle("hide",tab!=="balance");document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));if(tab==="recipes")renderRecipes();if(tab==="shopping")renderShopping();if(tab==="proposal")renderProposal();if(tab==="balance"){balanceStart=new Date(start(selected));renderBalance()} }
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>changeTab(b.dataset.tab));
 document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{view=b.dataset.view;document.querySelectorAll("[data-view]").forEach(x=>x.classList.toggle("active",x===b));render()});
 $("prev").onclick=()=>{selected=view==="week"?add(selected,-7):new Date(selected.getFullYear(),selected.getMonth()-1,1);render()};
@@ -125,8 +133,8 @@ $("next").onclick=()=>{selected=view==="week"?add(selected,7):new Date(selected.
 $("thisWeek").onclick=()=>{selected=new Date(today);view="week";render()};
 $("thisMonth").onclick=()=>{selected=new Date(today);view="month";render()};
 $("editToday").onclick=()=>{selected=new Date(today);render();$("breakfast").focus()};
-$("saveMeals").onclick=()=>{let d={};types.forEach(([id])=>d[id]=$(id).value.trim());if(types.some(([id])=>d[id]))db.meals[k(selected)]=d;else delete db.meals[k(selected)];save();render();$("status").textContent="保存しました ✓"};
-$("deleteMeals").onclick=()=>{if(confirm("この日の献立を削除しますか？")){delete db.meals[k(selected)];save();render()}};
+$("saveMeals").onclick=()=>{let d={};types.forEach(([id])=>d[id]=$(id).value.trim());if(types.some(([id])=>d[id]))db.meals[k(selected)]=d;else delete db.meals[k(selected)];save();render();updateBalanceAfterMealChange();$("status").textContent="保存しました ✓"};
+$("deleteMeals").onclick=()=>{if(confirm("この日の献立を削除しますか？")){delete db.meals[k(selected)];save();render();updateBalanceAfterMealChange()}};
 document.querySelectorAll("[data-add]").forEach(b=>b.onclick=()=>{let id=b.dataset.add,s=$("pick"+id[0].toUpperCase()+id.slice(1)),r=db.recipes.find(x=>x.id===s.value);if(!r){alert("レシピを選択してください");return}$(id).value=$(id).value.trim()?$(id).value.trim()+"\n"+r.name:r.name;s.value=""});
 
 // レシピ登録・編集
@@ -134,7 +142,7 @@ function ingredientRow(v={name:"",amount:"",unit:""}){let row=document.createEle
 function openModal(r=null){editing=r?.id||null;$("recipeForm").reset();$("ingredients").innerHTML="";$("modalTitle").textContent=r?"レシピを編集":"レシピを登録";if(r){$("name").value=r.name;$("servings").value=r.servings||2;$("category").value=r.category;$("cuisine").value=r.cuisine;$("method").value=r.method;$("time").value=r.time||"";$("food").value=r.food||"";$("steps").value=r.steps||"";$("sourceType").value=r.sourceType||"オリジナル";$("sourceName").value=r.sourceName||"";$("sourceDetail").value=r.sourceDetail||"";$("sourceUrl").value=r.sourceUrl||"";(r.ingredients||[]).forEach(ingredientRow)}else{$("servings").value=2;ingredientRow()}$("modalbg").classList.add("show")}
 function closeModal(){$("modalbg").classList.remove("show");editing=null}
 $("newRecipe").onclick=()=>openModal();$("close").onclick=closeModal;$("cancel").onclick=closeModal;$("addIngredient").onclick=()=>ingredientRow();$("modalbg").onclick=e=>{if(e.target===$("modalbg"))closeModal()};
-$("recipeForm").onsubmit=e=>{e.preventDefault();let ingredients=[...$("ingredients").children].map(row=>{let a=row.querySelectorAll("input");return{name:a[0].value.trim(),amount:a[1].value.trim(),unit:a[2].value.trim()}}).filter(x=>x.name);let r={id:editing||"r"+Date.now()+Math.random().toString(36).slice(2,6),name:$("name").value.trim(),servings:Math.max(1,Math.min(30,parseInt($("servings").value,10)||2)),category:$("category").value,cuisine:$("cuisine").value,method:$("method").value,time:$("time").value,food:$("food").value,ingredients,steps:$("steps").value,sourceType:$("sourceType").value,sourceName:$("sourceName").value,sourceDetail:$("sourceDetail").value,sourceUrl:$("sourceUrl").value};if(editing){let i=db.recipes.findIndex(x=>x.id===editing);if(i>=0)db.recipes[i]=r}else db.recipes.unshift(r);save();closeModal();renderRecipes();refreshPickers() };
+$("recipeForm").onsubmit=e=>{e.preventDefault();let ingredients=[...$("ingredients").children].map(row=>{let a=row.querySelectorAll("input");return{name:a[0].value.trim(),amount:a[1].value.trim(),unit:a[2].value.trim()}}).filter(x=>x.name);let r={id:editing||"r"+Date.now()+Math.random().toString(36).slice(2,6),name:$("name").value.trim(),servings:Math.max(1,Math.min(30,parseInt($("servings").value,10)||2)),category:$("category").value,cuisine:$("cuisine").value,method:$("method").value,time:$("time").value,food:$("food").value,ingredients,steps:$("steps").value,sourceType:$("sourceType").value,sourceName:$("sourceName").value,sourceDetail:$("sourceDetail").value,sourceUrl:$("sourceUrl").value};if(editing){let i=db.recipes.findIndex(x=>x.id===editing);if(i>=0)db.recipes[i]=r}else db.recipes.unshift(r);save();closeModal();renderRecipes();refreshPickers();renderBalanceIfVisible() };
 function renderRecipes(){let q=$("search").value.toLowerCase().trim(),f=$("filter").value,rs=db.recipes.filter(r=>(!f||r.category===f)&&(!q||[r.name,r.food,r.cuisine,r.method,...r.ingredients.map(x=>x.name)].join(" ").toLowerCase().includes(q)));$("recipeList").innerHTML=rs.length?rs.map(r=>`<article class="recipe"><h3>${esc(r.name)}</h3><div class="chips"><span class="chip">${esc(r.category)}</span><span class="chip">${esc(r.cuisine)}</span><span class="chip">${esc(r.method)}</span><span class="chip">大人${esc(r.servings||2)}人分</span>${r.time?`<span class="chip">${esc(r.time)}分</span>`:""}</div><p>主な食材：${esc(r.food||"未設定")}</p><p><b>材料</b><br>${r.ingredients.length?r.ingredients.map(x=>`${esc(x.name)} ${esc(x.amount)}${esc(x.unit)}`).join("<br>"):"未登録"}</p>${r.steps?`<p><b>調理手順</b><br>${esc(r.steps)}</p>`:""}<p class="muted">出典：${esc([r.sourceType,r.sourceName,r.sourceDetail].filter(Boolean).join(" / ")||"未設定")}</p><div class="actions"><button class="small" data-edit="${esc(r.id)}">編集</button><button class="small" data-plan="${esc(r.id)}">献立に追加</button><button class="small" data-del="${esc(r.id)}">削除</button></div></article>`).join(""):'<div class="empty">レシピはまだ登録されていません。<br>「＋ レシピを登録」から登録しましょう。</div>';
 document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>openModal(db.recipes.find(r=>r.id===b.dataset.edit)));
 document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{let r=db.recipes.find(x=>x.id===b.dataset.del);if(confirm("「"+r.name+"」を削除しますか？")){db.recipes=db.recipes.filter(x=>x.id!==r.id);save();renderRecipes();refreshPickers()}});
@@ -212,6 +220,36 @@ $("addPantry").onclick=()=>{let v=$("pantryInput").value.trim();if(v&&!db.pantry
 $("addShopItem").onclick=()=>{let n=prompt("食材名");if(!n?.trim())return;let q=prompt("数量","1")||"",u=prompt("単位","")||"",s=shopData();s.items.push({id:"manual_"+Date.now(),name:n.trim(),qty:q,unit:u,category:foodCat(n),dishes:[],checked:false,manual:true});db.shopping[wk(shopStart)]=s;save();renderShopping()};
 
 
+// Stage 6: meal balance evaluation and visual report
+let balanceStart = new Date(shopStart);
+const vegNames = ["玉ねぎ","たまねぎ","ねぎ","長ねぎ","にんじん","人参","じゃがいも","大根","キャベツ","白菜","レタス","トマト","きゅうり","ピーマン","なす","ほうれん草","小松菜","ブロッコリー","ごぼう","れんこん","かぼちゃ","もやし","きのこ","しめじ","えのき","しいたけ","まいたけ","エリンギ"];
+function mealNames(value){return String(value||"").split("\n").map(x=>x.trim()).filter(Boolean)}
+function collectBalance(mealsOverride=null){
+ const rows=[], totals={food:{肉類:0,魚介類:0,卵:0,大豆製品:0,野菜:0},cuisine:{},method:{},veg:{},dishes:{},mainFoods:{},mealCount:0,matched:0};
+ for(let i=0;i<7;i++){const date=add(balanceStart,i),key=wk(date),md=mealsOverride?.[key]||day(date);for(const [id,label] of types){const dishes=mealNames(md[id]);if(!dishes.length)continue;totals.mealCount++;const row={date:key,label,dishes,food:{},veg:[],cuisine:[],method:[]};for(const dish of dishes){totals.dishes[dish]=(totals.dishes[dish]||0)+1;const r=recipeForDish(dish);if(!r)continue;totals.matched++;const f=recipeFeatures(r);f.foodGroups.forEach(g=>{let key2=g==="肉類"?"肉類":g==="魚介類"?"魚介類":g==="卵"?"卵":g==="大豆製品"?"大豆製品":g==="野菜"?"野菜":null;if(key2){totals.food[key2]++;row.food[key2]=(row.food[key2]||0)+1}});totals.cuisine[f.cuisine]=(totals.cuisine[f.cuisine]||0)+1;row.cuisine.push(f.cuisine);totals.method[f.method]=(totals.method[f.method]||0)+1;row.method.push(f.method);(r.ingredients||[]).forEach(x=>{if(vegNames.some(v=>(x.name||"").includes(v))){const n=x.name.trim();totals.veg[n]=(totals.veg[n]||0)+1;if(!row.veg.includes(n))row.veg.push(n)}});if(r.category==="主菜"){const main=f.foodGroups.find(g=>["肉類","魚介類","大豆製品","卵"].includes(g));if(main)totals.mainFoods[main]=(totals.mainFoods[main]||0)+1}}
+ rows.push(row)}}
+ rows.forEach(r=>{const foodKinds=Object.keys(r.food).length,vegKinds=r.veg.length,cuisineKinds=new Set(r.cuisine).size,methodKinds=new Set(r.method).size;r.score=Math.min(100,Math.round(45+foodKinds*7+Math.min(vegKinds,4)*4+cuisineKinds*3+methodKinds*3));});
+ const daily=Object.values(rows.reduce((acc,r)=>{const x=acc[r.date]||(acc[r.date]={date:r.date,meals:[],foods:new Set(),vegs:new Set(),cuisines:new Set(),methods:new Set()});x.meals.push(r);Object.keys(r.food).forEach(v=>x.foods.add(v));r.veg.forEach(v=>x.vegs.add(v));r.cuisine.forEach(v=>x.cuisines.add(v));r.method.forEach(v=>x.methods.add(v));return acc},{})).map(x=>({...x,score:Math.min(100,Math.round(45+x.foods.size*7+Math.min(x.vegs.size,6)*3+x.cuisines.size*3+x.methods.size*3))}));
+ const repeated=Object.entries(totals.dishes).filter(([n,c])=>c>1),vegCount=Object.keys(totals.veg).length,foodTotal=Object.values(totals.food).reduce((a,b)=>a+b,0),cuisineKinds=Object.keys(totals.cuisine).length,methodKinds=Object.keys(totals.method).length;
+ const notes=[];if(!totals.mealCount)notes.push("この週の献立はまだ登録されていません。献立を入力すると評価できます。");else{if(!totals.food.魚介類)notes.push("魚介類を使ったレシピが見当たりません。魚料理を1品取り入れると食材の幅が広がります。");if(!totals.food.大豆製品)notes.push("豆腐・納豆などの大豆製品を使った料理を追加する余地があります。");if(vegCount<5)notes.push(`野菜の種類は${vegCount}種類です。色の異なる野菜やきのこを追加すると多様性が高まります。`);if(cuisineKinds<2)notes.push("料理ジャンルが偏っています。和食・洋食・中華などを組み合わせてみましょう。");if(methodKinds<3)notes.push("調理方法が少なめです。焼く・煮る・蒸す・炒める等を組み合わせてみましょう。");if(repeated.length)notes.push("同じ料理が複数回登場しています："+repeated.map(([n,c])=>`${n}（${c}回）`).join("、")+"。別の料理への置き換えを検討できます。");if(totals.matched<totals.mealCount)notes.push("レシピ未登録の料理は材料・調理法の評価に含まれていません。レシピ登録すると評価精度が上がります。");if(!notes.length)notes.push("食材・ジャンル・調理方法に大きな偏りは見られません。引き続き多様な献立を組み合わせましょう。")}
+ const score=Math.max(0,Math.min(100,Math.round(50+(totals.food.魚介類?8:0)+(totals.food.大豆製品?6:0)+(totals.food.卵?4:0)+Math.min(vegCount,10)*2+Math.min(cuisineKinds,4)*3+Math.min(methodKinds,5)*2-repeated.length*7-(totals.mealCount?Math.max(0,7-totals.mealCount)*3:0))));
+ return {rows,daily,totals,repeated,vegCount,foodTotal,cuisineKinds,methodKinds,notes,score};
+}
+function barRows(obj){const entries=Object.entries(obj).sort((a,b)=>b[1]-a[1]);const max=Math.max(1,...entries.map(x=>x[1]));return entries.length?entries.map(([n,v])=>`<div class="balance-meal">${esc(n)}：${v}回<div class="balance-bar"><span style="width:${Math.round(v/max*100)}%"></span></div></div>`).join(""):'<span class="muted">データなし</span>'}
+function balanceHtml(report,title="週間の献立バランス"){
+ const t=report.totals;return `<div class="panel"><div class="head"><div><b>${title}</b><div class="muted">登録済みレシピをもとにした多様性の目安（100点満点）</div></div><div class="balance-score">${report.score}<span class="muted"> / 100</span></div></div><div class="balance-grid"><div class="balance-metric"><b>食材バランス</b>${barRows(t.food)}</div><div class="balance-metric"><b>野菜の種類</b><div class="balance-score">${report.vegCount}<span class="muted"> 種類</span></div>${barRows(t.veg)}</div><div class="balance-metric"><b>料理ジャンル</b>${barRows(t.cuisine)}</div><div class="balance-metric"><b>調理方法</b>${barRows(t.method)}</div></div><div style="margin-top:12px"><b>評価・改善提案</b>${report.notes.map(n=>`<div class="balance-note">${esc(n)}</div>`).join("")}</div><div class="muted" style="margin-top:8px">評価対象：献立登録 ${t.mealCount}食／レシピ照合 ${t.matched}品。肉・魚・卵・大豆製品はレシピの食材情報から集計。野菜は登録材料名から集計します。</div></div><div class="panel"><b>日別評価</b>${report.daily?.length?report.daily.map(d=>`<div class="balance-day"><b>${esc(d.date)}　${d.score}点</b><div class="muted">登録 ${d.meals.length}食／食材分類 ${d.foods.size}種／野菜 ${d.vegs.size}種類／ジャンル ${d.cuisines.size}種／調理方法 ${d.methods.size}種</div></div>`).join(""):'<div class="shop-empty">評価できる献立がありません。</div>'}</div><div class="panel"><b>1食ごとの評価・内訳</b>${report.rows.length?report.rows.map(r=>`<div class="balance-day"><b>${esc(r.date)}　${r.label}　${r.score}点</b><div class="balance-meal">${r.dishes.map(esc).join("・")}</div><div class="muted">食材：${Object.entries(r.food).map(([k,v])=>`${esc(k)} ${v}`).join(" / ")||"レシピ情報なし"}　｜野菜：${r.veg.map(esc).join("・")||"未確認"}　｜ジャンル：${[...new Set(r.cuisine)].map(esc).join("・")||"－"}　｜調理：${[...new Set(r.method)].map(esc).join("・")||"－"}</div></div>`).join(""):'<div class="shop-empty">この週の献立は未登録です。</div>'}</div>`;
+}
+function renderBalance(){
+ $("balancePeriod").textContent=fmt(balanceStart,{month:"short",day:"numeric"})+" ～ "+fmt(add(balanceStart,6),{month:"short",day:"numeric"});
+ $("balanceReport").innerHTML=balanceHtml(collectBalance());
+}
+function renderProposalBalance(data){
+ const override={};(data?.days||[]).forEach(d=>{const prior=day(new Date(d.date+"T00:00:00"));override[d.date]={...prior,dinner:[d.staple||"ご飯",d.main,d.side1,d.side2,d.soup].filter(Boolean).join("\\n")}});
+ const report=collectBalance(override);return balanceHtml(report,"提案内容のバランス評価（確定前）");
+}
+function updateBalanceAfterMealChange(){if(!$('balanceView').classList.contains('hide'))renderBalance()}
+function renderBalanceIfVisible(){if(!$('balanceView').classList.contains('hide'))renderBalance()}
+
 // Stage 4: weekly dinner proposal (registered recipes first)
 let proposalStart = new Date(shopStart);
 const proposalSlots = [
@@ -253,17 +291,17 @@ function addRecipeToContext(name, context, category){
  context.cuisineCounts[f.cuisine]=(context.cuisineCounts[f.cuisine]||0)+1;
 }
 function buildHistoryContext(){
- const context={dishCounts:{},foodCounts:{},methodCounts:{},cuisineCounts:{},recentDays:{},matched:0};
+ const context={dishCounts:{},foodCounts:{},methodCounts:{},cuisineCounts:{},balanceFoodCounts:{},recentDays:{},matched:0};
  for(let i=1;i<=28;i++){
   const d=add(proposalStart,-i),names=(day(d).dinner||"").split("\n").map(n=>n.trim()).filter(Boolean);
   names.forEach(name=>{
    context.recentDays[name]=context.recentDays[name]||[];context.recentDays[name].push(i);
-   const before=context.dishCounts[name]||0;addRecipeToContext(name,context);if(context.dishCounts[name]>before&&recipeForDish(name))context.matched++;
+   const before=context.dishCounts[name]||0;addRecipeToContext(name,context);if(context.dishCounts[name]>before&&recipeForDish(name)){context.matched++;if(i<=7){recipeFeatures(recipeForDish(name)).foodGroups.forEach(g=>context.balanceFoodCounts[g]=(context.balanceFoodCounts[g]||0)+1)}}
   });
  }
  return context;
 }
-function cloneContext(c){return {dishCounts:{...c.dishCounts},foodCounts:{...c.foodCounts},methodCounts:{...c.methodCounts},cuisineCounts:{...c.cuisineCounts},recentDays:Object.fromEntries(Object.entries(c.recentDays).map(([k,v])=>[k,[...v]])),matched:c.matched||0}}
+function cloneContext(c){return {dishCounts:{...c.dishCounts},foodCounts:{...c.foodCounts},methodCounts:{...c.methodCounts},cuisineCounts:{...c.cuisineCounts},balanceFoodCounts:{...(c.balanceFoodCounts||{})},recentDays:Object.fromEntries(Object.entries(c.recentDays).map(([k,v])=>[k,[...v]])),matched:c.matched||0}}
 function scoreRecipe(r, context, usedNames){
  const f=recipeFeatures(r),recent=context.recentDays[r.name]||[];
  let score=Math.random()*2;
@@ -271,6 +309,11 @@ function scoreRecipe(r, context, usedNames){
  score-=(context.dishCounts[r.name]||0)*18;
  if(recent.some(x=>x<=7))score-=24;else if(recent.some(x=>x<=14))score-=12;else if(recent.some(x=>x<=28))score-=5;
  f.foodGroups.forEach(g=>{score-=(context.foodCounts[g]||0)*2.2});
+ // Step 6: reflect the previous 7 days' food-group balance in the next proposal.
+ const balanceFood=context.balanceFoodCounts||{};
+ if(f.foodGroups.includes("魚介類")&&(balanceFood["魚介類"]||0)===0)score+=5;
+ if(f.foodGroups.includes("大豆製品")&&(balanceFood["大豆製品"]||0)===0)score+=4;
+ if(f.foodGroups.includes("野菜"))score+=Math.max(0,3-(balanceFood["野菜"]||0));
  score-=(context.methodCounts[f.method]||0)*1.3;
  score-=(context.cuisineCounts[f.cuisine]||0)*0.8;
  return score;
@@ -315,6 +358,7 @@ function generateProposalWeek(){
  db.proposals=db.proposals||{};db.proposals[proposalKey()]={days,updatedAt:Date.now()};save();renderProposal();
 }
 function renderProposal(){
+ balanceStart=new Date(proposalStart);
  $("proposalPeriod").textContent=fmt(proposalStart,{month:"short",day:"numeric"})+" ～ "+fmt(add(proposalStart,6),{month:"short",day:"numeric"});
  const history=buildHistoryContext();
  const top=(obj)=>Object.entries(obj).filter(([k,v])=>k!=="未設定"&&v>0).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([k,v])=>`${esc(k)}（${v}回）`).join("・")||"まだ十分なデータがありません";
@@ -336,11 +380,12 @@ function renderProposal(){
    return `<div class="proposal-slot"><label>${title}</label><select data-proposal-day="${i}" data-slot="${slot}"><option value="">${slot==="staple"?"選択してください":"レシピ不足・未選択"}</option>${opts.map(o=>`<option value="${esc(o)}" ${o===value?"selected":""}>${esc(o)}</option>`).join("")}${value&&!has?`<option value="${esc(value)}" selected>${esc(value)}（現在の案）</option>`:""}</select>${slot!=="staple"&&!opts.length?'<div class="proposal-missing">この区分のレシピがありません。レシピ管理で登録してください。</div>':""}</div>`;
   }).join("")}</div><div class="toolbar"><button class="small" data-redo-day="${i}">この日だけ再提案</button><span class="muted">${["主菜","副菜","副菜","汁物"].filter((c,j)=>!d[["main","side1","side2","soup"][j]]).length? "未登録レシピの枠があります": "提案済み"}</span></div></div>`;
  }).join("");
+ $("proposalBalance").innerHTML=renderProposalBalance(data);
  document.querySelectorAll("[data-proposal-day]").forEach(sel=>sel.onchange=()=>{
   const i=Number(sel.dataset.proposalDay),slot=sel.dataset.slot;
   data.days[i][slot]=sel.value;
   data.days[i].manual=true;
-  save();
+  save();$("proposalBalance").innerHTML=renderProposalBalance(data);
  });
  document.querySelectorAll("[data-redo-day]").forEach(btn=>btn.onclick=()=>{
   const i=Number(btn.dataset.redoDay),prior=data.days[i],context=buildHistoryContext();
@@ -365,8 +410,11 @@ function applyProposalWeek(){
   if(dinner)db.meals[d.date]={...(db.meals[d.date]||{breakfast:"",lunch:""}),dinner};
   else if(db.meals[d.date]){delete db.meals[d.date].dinner;if(!db.meals[d.date].breakfast&&!db.meals[d.date].lunch)delete db.meals[d.date]}
  });
- save();alert("夕食案をカレンダーに反映しました。買い物リストは「献立から再集計」で更新してください。");
+ save();renderBalanceIfVisible();alert("夕食案をカレンダーに反映しました。買い物リストは「献立から再集計」で更新してください。");
 }
+$("balancePrev").onclick=()=>{balanceStart=add(balanceStart,-7);renderBalance()};
+$("balanceNext").onclick=()=>{balanceStart=add(balanceStart,7);renderBalance()};
+$("balanceRefresh").onclick=renderBalance;
 $("generateWeek").onclick=generateProposalWeek;
 $("applyWeek").onclick=applyProposalWeek;
 $("proposalPrev").onclick=()=>{proposalStart=add(proposalStart,-7);renderProposal()};
