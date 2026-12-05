@@ -146,7 +146,51 @@ const imageInput=$("recipeImage");
 imageInput.onchange=()=>{const file=imageInput.files?.[0];selectedRecipeImage=file||null;$("runOcr").disabled=!file;$("ocrRaw").style.display="none";$("useOcrText").style.display="none";$("ocrStatus").textContent=file?`選択中：${file.name}\n「画像を読み取る」を押してください。`:"画像を選択してください。";if(file){$("ocrImagePreview").src=URL.createObjectURL(file);$("ocrImagePreview").style.display="block"}else{$("ocrImagePreview").style.display="none"}};
 $("clearOcr").onclick=()=>{imageInput.value="";selectedRecipeImage=null;ocrRecognizedText="";$("runOcr").disabled=true;$("ocrImagePreview").removeAttribute("src");$("ocrImagePreview").style.display="none";$("ocrRaw").value="";$("ocrRaw").style.display="none";$("useOcrText").style.display="none";$("ocrStatus").textContent="画像を選択してください。"};
 $("runOcr").onclick=async()=>{if(!selectedRecipeImage)return;if(!window.Tesseract){$("ocrStatus").textContent="文字読み取り機能を読み込めませんでした。インターネット接続を確認して再読み込みしてください。";return}const btn=$("runOcr");btn.disabled=true;$("ocrStatus").textContent="日本語の文字を読み取っています。画像によっては1分程度かかる場合があります。";try{const worker=await Tesseract.createWorker("jpn",1,{logger:m=>{if(m.status==="recognizing text")$("ocrStatus").textContent=`文字を読み取り中… ${Math.round((m.progress||0)*100)}%`}});const result=await worker.recognize(selectedRecipeImage);await worker.terminate();ocrRecognizedText=(result.data.text||"").trim();$("ocrRaw").value=ocrRecognizedText;$("ocrRaw").style.display="block";$("useOcrText").style.display=ocrRecognizedText?"inline-block":"none";$("ocrStatus").textContent=ocrRecognizedText?"読み取りが完了しました。誤認識がある場合は下の文字欄で修正してから、登録画面へ反映してください。":"文字を読み取れませんでした。画像を明るく・大きく撮り直してお試しください。"}catch(err){console.error(err);$("ocrStatus").textContent="読み取りに失敗しました。通信環境を確認し、画像を選び直してお試しください。"}finally{btn.disabled=!selectedRecipeImage}};
-function parseOcrRecipe(text){const lines=text.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);const heading=(x)=>/^(材料|材料一覧|作り方|作りかた|つくり方|調理方法|手順|レシピ|ポイント|下準備|\[材料\]|【材料】|【作り方】)/.test(x);let title=lines.find(x=>!heading(x)&&x.length>1&&!/^([・●○■□※]|\d+[.)．、])/.test(x))||"";let startI=lines.findIndex(x=>/材料/.test(x)),stepI=lines.findIndex(x=>/作り方|作りかた|つくり方|調理方法|手順/.test(x));let ingLines=startI>=0?lines.slice(startI+1,stepI>startI?stepI:lines.length):[];let stepLines=stepI>=0?lines.slice(stepI+1):[];const ingredients=[];for(let line of ingLines){line=line.replace(/^[・●○■□\-*※\d０-９]+[.)．、:：]?\s*/,"").trim();if(!line||heading(line))continue;let m=line.match(/^(.+?)\s+([0-9０-９一二三四五六七八九十半½／/.,．〜～~-]+)\s*(個|本|枚|片|丁|g|ｇ|kg|ml|ｍｌ|cc|カップ|大さじ|小さじ|束|パック|缶|適量|少々)?$/i);if(m)ingredients.push({name:m[1].trim(),amount:m[2].trim(),unit:(m[3]||"").trim()});else if(line.length>1)ingredients.push({name:line,amount:"",unit:""})}return{title,ingredients,steps:stepLines.join("\n").trim()}}
+function parseOcrRecipe(text){
+ const rawLines=String(text||"").replace(/\r/g,"").split("\n");
+ const cleanLine=(value)=>value.replace(/[\u00a0\t]/g," ").replace(/[‐‑‒–—―]/g,"-").replace(/[：:]/g,"：").trim();
+ const lines=rawLines.map(cleanLine).filter(Boolean);
+ const isMaterialHeading=x=>/^(?:[-ー―]*\s*)?(?:材料|材料一覧|材料\s*（.*）|材料\(.*\)|【材料】|\[材料\])(?:\s*[-ー―]*)?$/.test(x);
+ const isStepHeading=x=>/^(?:[-ー―]*\s*)?(?:作り方|作りかた|つくり方|調理方法|手順|工程|【作り方】|\[作り方\])/.test(x);
+ const ignore=/^(保存済み|フォロー|フォロー中|いいね|コメント|シェア|投稿を表示|他の投稿|他の投稿はこちら|\d{1,2}:\d{2}|@?[A-Za-z0-9_.]+|[♡♥▶▷…・ー\-_=]+)$/i;
+ const startI=lines.findIndex(isMaterialHeading);
+ const stepI=lines.findIndex((x,i)=>i>(startI>=0?startI:-1)&&isStepHeading(x));
+ // 料理名は材料見出しより前から探し、SNSのUI文字やアカウント名を除外する
+ const titleCandidates=lines.slice(0,startI>=0?startI:Math.min(lines.length,8)).filter(x=>!ignore.test(x)&&!isStepHeading(x)&&!isMaterialHeading(x)&&!/^[-ー―]{2,}$/.test(x)&&x.length>=4);
+ const title=titleCandidates.sort((a,b)=>b.length-a.length)[0]||"";
+ let ingLines=startI>=0?lines.slice(startI+1,stepI>startI?stepI:lines.length):lines;
+ const ingredients=[];
+ const amountPattern=/(大さじ|小さじ)\s*([0-9０-９]+(?:[./／][0-9０-９]+)?|半量|少々|適量)\s*$/;
+ const specialAmountPattern=/(適量|少々)\s*$/;
+ const numericPattern=/([0-9０-９]+(?:[./／][0-9０-９]+)?(?:\s*[〜～-]\s*[0-9０-９]+(?:[./／][0-9０-９]+)?)?)\s*(kg|ｋｇ|g|ｇ|ml|ｍｌ|cc|個|玉|本|枚|片|丁|束|袋|パック|缶|カップ|合|株|房|尾|切れ|適量|少々)?(?:\s*[（(]([^）)]*)[）)])?\s*$/i;
+ for(let original of ingLines){
+  let line=original.replace(/^[・●○■□◆◇▪︎※*\-ー―\d０-９]+[.)．、:：]?\s*/,"").trim();
+  if(!line||isMaterialHeading(line)||isStepHeading(line)||ignore.test(line))continue;
+  // SNSのキャプションやフッターなど、材料らしくない行は除外
+  line=line.replace(/^[aａ]\s+(?=[^\s])/i,"");
+  // 「鶏 も も 肉 ... 1 枚」のようなOCR由来の分断を整える
+  line=line.replace(/\s*[…⋯·•。．]{2,}\s*/g,"|###|").replace(/\s*\.\.\.\s*/g,"|###|");
+  line=line.replace(/(?<=[ぁ-んァ-ヶ一-龠])\s+(?=[ぁ-んァ-ヶ一-龠])/g,"");
+  line=line.replace(/\s+/g," ").trim();
+  let name="",amount="",unit="";
+  let m=line.match(amountPattern);
+  if(m){name=line.slice(0,m.index).replace(/\|###\|/g,"").trim();amount=m[2].trim();unit=m[1];}
+  else if((m=line.match(specialAmountPattern))){name=line.slice(0,m.index).replace(/\|###\|/g,"").trim();amount=m[1];unit="";}
+  else {
+   m=line.match(numericPattern);
+   if(m){name=line.slice(0,m.index).replace(/\|###\|/g,"").trim();amount=m[1].replace(/\s/g,"");unit=(m[2]||"").trim();if(m[3])unit+=(unit?" ":"")+`(${m[3].trim()})`;}
+  }
+  if(!name){
+   const parts=line.split("|###|");
+   if(parts.length>1){name=parts.slice(0,-1).join("").trim();const tail=parts.at(-1).trim();let q=tail.match(/^(大さじ|小さじ)\s*([0-9０-９]+)$/);if(q){amount=q[2];unit=q[1]}else{q=tail.match(/^([0-9０-９]+(?:[./／][0-9０-９]+)?)\s*(.*)$/);if(q){amount=q[1];unit=q[2]}}}
+  }
+  name=name.replace(/\|###\|/g,"").replace(/[・…]+$/g,"").trim();
+  if(name.length>0&&name.length<40&& !/^(材料|作り方|ポイント|下準備)$/.test(name))ingredients.push({name,amount,unit});
+ }
+ // 作り方見出しがない画像では、材料行以外を手順として誤登録しない
+ const steps=stepI>=0?lines.slice(stepI+1).filter(x=>!ignore.test(x)).join("\n").trim():"";
+ return{title,ingredients,steps};
+}
 $("useOcrText").onclick=()=>{const raw=$("ocrRaw").value.trim();if(!raw){alert("読み取った文字がありません。");return}const parsed=parseOcrRecipe(raw);openModal();if(parsed.title)$('name').value=parsed.title;$('sourceType').value="その他";$('sourceName').value="画像から読み取り";$('sourceDetail').value=selectedRecipeImage?.name||"";$('ingredients').innerHTML="";(parsed.ingredients.length?parsed.ingredients:[{name:"",amount:"",unit:""}]).forEach(ingredientRow);$('steps').value=parsed.steps;const hint=document.createElement('div');hint.className='balance-note';hint.textContent='画像から読み取った仮入力です。料理名・材料名・分量・調理手順を確認し、必要な分類も選択してから保存してください。';$('ingredients').before(hint);$('recipeForm').dataset.ocrHint="1";closeModalOriginalHint=hint;};
 
 // レシピ登録・編集
