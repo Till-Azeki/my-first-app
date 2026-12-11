@@ -199,7 +199,32 @@
 .proposal-days-wrap[hidden]{display:none!important}
 @media(max-width:680px){.week-grid{grid-template-columns:54px 43px repeat(4,minmax(0,1fr))}.week-cell{padding:7px 4px;font-size:10px}.week-head{font-size:10px}.week-day{font-size:10px}.week-meal{font-size:10px}.week-dish span{font-size:10px;overflow-wrap:anywhere}}
 
-.account-status{padding:13px;background:#f5f8f5;border:1px solid #dce7de;border-radius:11px;margin:10px 0 14px}.recipe-detail summary{list-style:none;cursor:pointer;position:relative;padding-right:24px}.recipe-detail summary::-webkit-details-marker{display:none}.recipe-detail summary:after{content:"＋";position:absolute;right:2px;top:2px;color:var(--green);font-weight:800;font-size:18px}.recipe-detail[open] summary:after{content:"－"}.recipe-detail h3{margin:0 0 7px;font-size:17px}.recipe-expand-hint{display:block;color:var(--muted);font-size:10px;margin-top:6px}.recipe-extra{border-top:1px solid var(--line);margin-top:10px;padding-top:4px}.recipe .actions{margin-top:10px}</style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script></head><body><main class="app">
+.account-status{padding:13px;background:#f5f8f5;border:1px solid #dce7de;border-radius:11px;margin:10px 0 14px}.recipe-detail summary{list-style:none;cursor:pointer;position:relative;padding-right:24px}.recipe-detail summary::-webkit-details-marker{display:none}.recipe-detail summary:after{content:"＋";position:absolute;right:2px;top:2px;color:var(--green);font-weight:800;font-size:18px}.recipe-detail[open] summary:after{content:"－"}.recipe-detail h3{margin:0 0 7px;font-size:17px}.recipe-expand-hint{display:block;color:var(--muted);font-size:10px;margin-top:6px}.recipe-extra{border-top:1px solid var(--line);margin-top:10px;padding-top:4px}.recipe .actions{margin-top:10px}
+/* v12 interaction refinements */
+.today-date-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.today-date-row .today{margin:5px 0 12px;flex:1;min-width:180px}
+.day-nav{width:34px;height:34px;padding:0;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--green);font-size:19px;font-weight:700}
+.today-jump{padding:7px 12px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--green);font-weight:700;font-size:12px}
+.today-meal-group{display:block;background:#fff;border:1px solid var(--line);border-radius:11px;padding:0;overflow:hidden}
+.today-meal-group summary{list-style:none;cursor:pointer;padding:13px 14px;font-weight:700;color:var(--green);position:relative}
+.today-meal-group summary::-webkit-details-marker{display:none}
+.today-meal-group summary:after{content:'＋';position:absolute;right:14px;color:var(--green);font-size:18px;top:8px}
+.today-meal-group[open] summary:after{content:'－'}
+.today-meal-group .category-items{padding:0 12px 12px}
+.today-meal-group .category-item{display:grid;grid-template-columns:76px minmax(0,1fr);align-items:start;gap:8px}
+.today-meal-group .category-item strong{margin:0;padding-top:2px}
+.calendar-jump{font-size:12px;padding:7px 12px}
+.week-grid{gap:0;background:#fff}
+.week-cell{border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.week-day{border-bottom:0!important}.week-row:not(.week-row-first) .week-day{border-top:0;background:#fff}.week-row.week-day-end .week-day{border-bottom:3px solid #9eaaa0!important}
+.week-row .week-day.is-selected{background:#eaf2ec;color:var(--green);outline:2px solid #9bbba3;outline-offset:-2px}
+.week-row.week-day-end .week-cell{border-bottom:3px solid #9eaaa0}
+.week-dish ul{list-style:none;padding:0}
+.week-dish li{margin:0}
+.week-dish span{white-space:normal}
+.dish-entry.has-recipe .dish-name{display:none}
+@media(max-width:620px){.today-date-row .today{font-size:18px;min-width:140px}.today-meal-group .category-item{grid-template-columns:65px minmax(0,1fr)}}
+</style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script></head><body><main class="app">
 <header><div class="logo">🍽</div><div><h1>わが家の献立ノート</h1><div class="sub">毎日の献立とレシピを、かんたん管理</div></div></header>
 
 
@@ -219,8 +244,8 @@
  </div>
 </div></section>
 <section id="calendarView">
-<div class="grid2"><div class="panel"><div class="head"><div><div class="muted">TODAY'S MENU</div><div class="today" id="todayDate"></div></div></div><div class="meals" id="todayMeals"></div></div><div class="panel quick"><div class="quick-nav"><button class="btn secondary" id="showToday">今日の献立を見る</button><button class="btn secondary" id="thisWeek">今週の献立を見る</button><button class="btn secondary" id="thisMonth">今月の献立を見る</button></div></div></div>
-<div class="panel"><div class="toolbar"><div><button class="nav" id="prev">‹</button> <span class="period" id="period"></span> <button class="nav" id="next">›</button></div><div class="switch"><button class="active" data-view="week">週間</button><button data-view="month">月間</button></div></div><div class="cal" id="calendar"></div></div>
+<div class="panel"><div class="head"><div><div class="muted">TODAY'S MENU</div><div class="today-date-row"><button class="day-nav" id="prevDay" aria-label="前の日">‹</button><div class="today" id="todayDate"></div><button class="day-nav" id="nextDay" aria-label="次の日">›</button><button class="today-jump" id="jumpToday">今日</button></div></div></div><div class="meals" id="todayMeals"></div></div>
+<div class="panel"><div class="toolbar"><div><button class="nav" id="prev">‹</button> <span class="period" id="period"></span> <button class="nav" id="next">›</button></div><div style="display:flex;align-items:center;gap:8px"><button class="btn secondary calendar-jump" id="calendarJump">今週</button><div class="switch"><button class="active" data-view="week">週間</button><button data-view="month">月間</button></div></div></div><div class="cal" id="calendar"></div></div>
 <div class="panel hide" id="mealEditorPanel"><div class="head"><div><b id="editTitle">献立を編集</b><div class="muted">主食・主菜・副菜・汁物に分けて登録できます。レシピ選択・手入力のどちらも可能です。</div></div></div><div class="editgrid">
 <div class="meal-edit-section"><div class="meal-edit-title">☀️ 朝食</div><div class="dish-entry-list" id="entries-breakfast"></div><button type="button" class="add-dish" data-add-dish="breakfast">＋ 朝食の料理を追加</button></div>
 <div class="meal-edit-section"><div class="meal-edit-title">🌤 昼食</div><div class="dish-entry-list" id="entries-lunch"></div><button type="button" class="add-dish" data-add-dish="lunch">＋ 昼食の料理を追加</button></div>
@@ -228,10 +253,10 @@
 <div class="toolbar" style="margin-top:12px"><div><button class="btn primary" id="saveMeals">献立を保存</button> <button class="btn danger" id="deleteMeals">この日の献立を削除</button></div><span class="muted" id="status">ブラウザに自動保存されます。</span></div></div>
 <section id="proposalView">
  <div class="panel">
-  <div class="head"><div><h2>夕食メニューの提案</h2><div class="muted">献立カレンダーの夕食欄に反映するメニューを提案します。</div></div></div>
+  <div class="head"><div><h2>1週間の献立</h2><div class="muted">1週間分の夕食の献立を登録できます</div></div></div>
   <div class="toolbar">
    <div><button class="nav" id="proposalPrev">‹</button> <span class="period" id="proposalPeriod"></span> <button class="nav" id="proposalNext">›</button></div>
-   <div class="proposal-actions"><button class="btn primary" id="generateWeek">1週間を提案</button><button class="btn secondary" id="applyWeekTop" hidden>献立に反映</button></div>
+   <div class="proposal-actions"><button class="btn primary" id="generateWeek">自動提案</button><button class="btn secondary" id="applyWeekTop" hidden>献立に反映</button></div>
   </div>
   <div class="muted">基本構成：主食（ご飯）＋主菜1品＋副菜2品＋汁物1品。提案内容は確認・変更してから献立に反映します。</div>
  </div>
@@ -392,13 +417,13 @@ function renderTodayMenu(){
  $("todayMeals").innerHTML=types.map(([id,label])=>{
   const items=mealItems(data,id);
   const groups=dishCategories.map(cat=>{const names=items.filter(x=>x.category===cat).map(x=>x.name);return `<div class="category-item ${names.length?"":"is-empty"}"><strong>${cat}</strong>${names.length?`<span>${names.map(esc).join("<br>")}</span>`:'<span>未入力</span>'}</div>`}).join("");
-  const empty=!items.length;
-  return `<div class="today-meal-group"><b>${label}</b><div class="category-items">${groups}</div></div>`;
+  return `<details class="today-meal-group"><summary>${label}</summary><div class="category-items">${groups}</div></details>`;
  }).join("");
 }
 function render(){
  renderTodayMenu();
  $("period").textContent=view==="week"?`${fmt(start(selected),{month:"short",day:"numeric"})} ～ ${fmt(add(start(selected),6),{month:"short",day:"numeric"})}`:`${selected.getFullYear()}年${selected.getMonth()+1}月`;
+ $("calendarJump").textContent=view==="week"?"今週":"今月";
  let cal=$("calendar");cal.innerHTML="";["日","月","火","水","木","金","土"].forEach(x=>{let e=document.createElement("div");e.className="dow";e.textContent=x;cal.append(e)});
  let first=view==="week"?start(selected):start(new Date(selected.getFullYear(),selected.getMonth(),1));
  if(view==="week"){
@@ -406,8 +431,8 @@ function render(){
   cal.innerHTML='<div class="week-cell week-head">日付</div><div class="week-cell week-head">時間</div>'+dishCategories.map(c=>`<div class="week-cell week-head">${c}</div>`).join("");
   for(let i=0;i<7;i++){const d=add(first,i),data=day(d),dateKey=k(d);
    types.forEach(([id,label])=>{const items=mealItems(data,id),cells=dishCategories.map(cat=>{const names=items.filter(x=>x.category===cat).map(x=>x.name);const content=["主菜","副菜"].includes(cat)&&names.length?`<ul>${names.map(n=>`<li>${esc(n)}</li>`).join("")}</ul>`:`<span>${names.length?names.map(esc).join("\\n"):"－"}</span>`;return `<div class="week-cell week-dish ${names.length?"":"is-empty"}">${content}</div>`}).join("");
-    const dayCell=`<div class="week-cell week-day">${id==="breakfast"?fmt(d,{month:"numeric",day:"numeric",weekday:"short"}):""}</div>`;
-    const row=document.createElement("div");row.className="week-row"+(id==="dinner"?" week-day-end":"");row.innerHTML=dayCell+`<div class="week-cell week-meal">${label}</div>`+cells;row.onclick=()=>{selected=d;$("mealEditorPanel").classList.remove("hide");render();};cal.append(row);
+    const dayCell=`<div class="week-cell week-day ${k(d)===k(selected)&&id==="breakfast"?"is-selected":""}">${id==="breakfast"?fmt(d,{month:"numeric",day:"numeric",weekday:"short"}):""}</div>`;
+    const row=document.createElement("div");row.className="week-row"+(id==="breakfast"?" week-row-first":"")+(id==="dinner"?" week-day-end":"");row.innerHTML=dayCell+`<div class="week-cell week-meal">${label}</div>`+cells;row.onclick=()=>{selected=d;$("mealEditorPanel").classList.remove("hide");render();};cal.append(row);
    });
   }
  }else{
@@ -423,8 +448,8 @@ function addDishRow(id,value="",category="副菜"){
  const row=document.createElement("div");row.className="dish-entry";
  row.innerHTML=`<select class="dish-category" aria-label="料理区分">${categoryOptions(category)}</select><select class="dish-recipe" aria-label="登録済みレシピ">${mealRecipeOptions(category)}</select><input class="dish-name" type="text" placeholder="料理名を入力、またはレシピを選択" value="${esc(value)}"><button type="button" class="remove-dish" aria-label="この料理を削除">×</button>`;
  const select=row.querySelector(".dish-recipe"),input=row.querySelector(".dish-name"),cat=row.querySelector(".dish-category");
- cat.addEventListener("change",()=>{select.innerHTML=mealRecipeOptions(cat.value);select.value="";});
- select.addEventListener("change",()=>{const recipe=db.recipes.find(r=>r.id===select.value);if(recipe){input.value=recipe.name;input.focus()}});
+ cat.addEventListener("change",()=>{select.innerHTML=mealRecipeOptions(cat.value);select.value="";row.classList.remove("has-recipe");});
+ select.addEventListener("change",()=>{const recipe=db.recipes.find(r=>r.id===select.value);if(recipe){input.value=recipe.name;row.classList.add("has-recipe");const rows=[...list.querySelectorAll(".dish-entry")];if(!rows.some(r=>!r.querySelector(".dish-name").value.trim()))addDishRow(id);}});
  row.querySelector(".remove-dish").onclick=()=>{row.remove();if(!list.querySelector(".dish-entry"))addDishRow(id)};
  list.appendChild(row);
 }
@@ -435,9 +460,10 @@ document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>changeTab(b.dataset.t
 document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{view=b.dataset.view;document.querySelectorAll("[data-view]").forEach(x=>x.classList.toggle("active",x===b));render()});
 $("prev").onclick=()=>{selected=view==="week"?add(selected,-7):new Date(selected.getFullYear(),selected.getMonth()-1,1);render()};
 $("next").onclick=()=>{selected=view==="week"?add(selected,7):new Date(selected.getFullYear(),selected.getMonth()+1,1);render()};
-$("thisWeek").onclick=()=>{selected=new Date(today);view="week";render()};
-$("showToday").onclick=()=>{selected=new Date(today);view="week";document.querySelectorAll("[data-view]").forEach(x=>x.classList.toggle("active",x.dataset.view==="week"));render()};
-$("thisMonth").onclick=()=>{selected=new Date(today);view="month";render()};
+$("prevDay").onclick=()=>{selected=add(selected,-1);render()};
+$("nextDay").onclick=()=>{selected=add(selected,1);render()};
+$("jumpToday").onclick=()=>{selected=new Date(today);render()};
+$("calendarJump").onclick=()=>{selected=new Date(today);render()};
 
 $("saveMeals").onclick=()=>{let d={};types.forEach(([id])=>{const rows=[...$("entries-"+id).querySelectorAll(".dish-entry")].map(row=>({name:row.querySelector(".dish-name").value.trim(),category:row.querySelector(".dish-category").value})).filter(x=>x.name);d[id]=rows.map(x=>x.name).join("\n");d[id+"Categories"]=rows.map(x=>x.category)});if(types.some(([id])=>d[id]))db.meals[k(selected)]=d;else delete db.meals[k(selected)];save();render();updateBalanceAfterMealChange();$("status").textContent="保存しました ✓"};
 $("deleteMeals").onclick=()=>{if(confirm("この日の献立を削除しますか？")){delete db.meals[k(selected)];save();render();updateBalanceAfterMealChange()}};
