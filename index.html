@@ -136,6 +136,13 @@
   .ingredient { grid-template-columns: minmax(0, 1fr) minmax(55px, .55fr) minmax(48px, .5fr) 30px; }
 }
 
+
+/* Fixed bottom navigation: icon above label */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;max-width:760px;margin:0 auto;padding:8px 10px calc(8px + env(safe-area-inset-bottom));border-radius:16px 16px 0 0;background:rgba(247,249,246,.97);box-shadow:0 -3px 18px rgba(30,50,38,.12);gap:4px}
+.tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;padding:7px 3px;font-size:11px;line-height:1.2;white-space:nowrap}
+.tab .tab-icon{font-size:21px;line-height:1.1}
+.app{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+@media(min-width:1200px){.tabs{max-width:900px}.tab{font-size:12px;padding:8px 5px}.tab .tab-icon{font-size:23px}}
 </style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script></head><body><main class="app">
 <header><div class="logo">🍽</div><div><h1>わが家の献立ノート</h1><div class="sub">毎日の献立とレシピを、かんたん管理</div></div></header>
 
@@ -155,7 +162,7 @@
  </div>
 </section>
 
-<nav class="tabs"><button class="tab active" data-tab="calendar">📅 献立カレンダー</button><button class="tab" data-tab="recipes">📖 レシピ管理</button><button class="tab" data-tab="shopping">🛒 買い物リスト</button><button class="tab" data-tab="proposal">🍽 夕食提案</button><button class="tab" data-tab="balance">📊 バランス評価</button></nav>
+<nav class="tabs"><button class="tab active" data-tab="calendar"><span class="tab-icon">📅</span><span>献立</span></button><button class="tab" data-tab="recipes"><span class="tab-icon">📖</span><span>レシピ</span></button><button class="tab" data-tab="shopping"><span class="tab-icon">🛒</span><span>買い物</span></button><button class="tab" data-tab="balance"><span class="tab-icon">📊</span><span>バランス</span></button></nav>
 <section id="calendarView">
 <div class="grid2"><div class="panel"><div class="muted">TODAY'S MENU</div><div class="today" id="todayDate"></div><div class="meals" id="todayMeals"></div></div><div class="panel quick"><button class="btn secondary" id="thisWeek">今週の献立を見る</button><button class="btn secondary" id="thisMonth">月間カレンダーを見る</button><button class="btn primary" id="editToday">今日の献立を編集</button></div></div>
 <div class="panel"><div class="toolbar"><div><button class="nav" id="prev">‹</button> <span class="period" id="period"></span> <button class="nav" id="next">›</button></div><div class="switch"><button class="active" data-view="week">週間</button><button data-view="month">月間</button></div></div><div class="cal" id="calendar"></div></div>
@@ -164,7 +171,25 @@
 <div class="editbox"><label>🌤 昼食</label><textarea id="lunch" placeholder="料理名を改行して入力"></textarea><div class="picker"><select id="pickLunch"></select><button class="small" data-add="lunch">追加</button></div></div>
 <div class="editbox"><label>🌙 夕食</label><textarea id="dinner" placeholder="料理名を改行して入力"></textarea><div class="picker"><select id="pickDinner"></select><button class="small" data-add="dinner">追加</button></div></div></div>
 <div class="toolbar" style="margin-top:12px"><div><button class="btn primary" id="saveMeals">献立を保存</button> <button class="btn danger" id="deleteMeals">この日の献立を削除</button></div><span class="muted" id="status">ブラウザに自動保存されます。</span></div></div>
-</section>
+<section id="proposalView">
+ <div class="panel">
+  <div class="head"><div><h2>夕食メニューの提案</h2><div class="muted">献立カレンダーの夕食欄に反映するメニューを提案します。</div></div></div>
+  <div class="toolbar">
+   <div><button class="nav" id="proposalPrev">‹</button> <span class="period" id="proposalPeriod"></span> <button class="nav" id="proposalNext">›</button></div>
+   <button class="btn primary" id="generateWeek">1週間を提案</button>
+  </div>
+  <div class="muted">基本構成：主食（ご飯）＋主菜1品＋副菜2品＋汁物1品。提案内容は確認・変更してから献立に反映します。</div>
+ </div>
+ <div class="panel">
+  <div class="head"><div><b>直近4週間の夕食傾向</b><div class="muted">登録済みレシピと材料情報から、食材・ジャンル・調理方法の偏りを確認します。</div></div></div>
+  <div id="historyTrend" class="muted">過去の献立を集計しています。</div>
+ </div>
+ <div class="panel">
+  <div class="toolbar"><b>7日分の夕食案</b><button class="btn secondary" id="applyWeek">7日分を献立に反映</button></div>
+  <div id="proposalDays"><div class="shop-empty">「1週間を提案」を押すと、夕食案を作成します。</div></div><div id="proposalBalance"></div>
+  <div class="muted" id="proposalHint">提案は登録済みレシピの料理区分・食材分類・調理方法などを参考にした簡易ルールで作成します。栄養価の計算・家族別栄養目標への最適化は、今後の段階で追加します。</div>
+ </div>
+</section></section>
 <section id="recipesView" class="hide"><div class="head"><div><h2>レシピ一覧</h2><div class="muted">料理名・材料・分量・調理手順を登録します。</div></div><button class="btn primary" id="newRecipe">＋ レシピを登録</button></div>
 <div class="ocr-panel"><b>📷 画像からレシピを読み取る</b><div class="muted">料理本の写真、Webサイト・レシピアプリのスクリーンショットに対応します。画像はこの端末のブラウザ内で読み取り、サーバーには送信しません。</div><input id="recipeImage" type="file" accept="image/*" class="fieldinput" style="width:100%;margin-top:9px"><img id="ocrImagePreview" class="ocr-preview" alt="選択したレシピ画像"><div class="ocr-actions"><button type="button" class="btn secondary" id="runOcr" disabled>画像を読み取る</button><button type="button" class="small" id="clearOcr">画像をクリア</button></div><div id="ocrStatus" class="ocr-status">画像を選択してください。</div><textarea id="ocrRaw" class="ocr-raw" placeholder="読み取った文字がここに表示されます。必要に応じて修正できます。" style="display:none"></textarea><div class="ocr-actions"><button type="button" class="btn primary" id="useOcrText" style="display:none">読み取った内容をレシピ登録画面へ反映</button></div></div>
 <div class="recipe-tools"><input class="fieldinput" id="search" placeholder="料理名・材料で検索"><select id="filter" class="fieldinput"><option value="">すべての料理区分</option><option>主食</option><option>主菜</option><option>副菜</option><option>汁物</option></select></div><div class="recipes" id="recipeList"></div></section>
@@ -186,25 +211,7 @@
   <div class="toolbar" style="margin-top:12px"><span class="muted" id="shopCount"></span><button class="btn secondary" id="saveShop">リストを保存</button></div>
  </div>
 </section>
-<section id="proposalView" class="hide">
- <div class="panel">
-  <div class="head"><div><h2>夕食の自動提案</h2><div class="muted">登録済みレシピを優先して、日曜〜土曜の夕食を組み立てます。</div></div></div>
-  <div class="toolbar">
-   <div><button class="nav" id="proposalPrev">‹</button> <span class="period" id="proposalPeriod"></span> <button class="nav" id="proposalNext">›</button></div>
-   <button class="btn primary" id="generateWeek">1週間を提案</button>
-  </div>
-  <div class="muted">基本構成：主食（ご飯）＋主菜1品＋副菜2品＋汁物1品。提案内容は確認・変更してから献立に反映します。</div>
- </div>
- <div class="panel">
-  <div class="head"><div><b>直近4週間の夕食傾向</b><div class="muted">登録済みレシピと材料情報から、食材・ジャンル・調理方法の偏りを確認します。</div></div></div>
-  <div id="historyTrend" class="muted">過去の献立を集計しています。</div>
- </div>
- <div class="panel">
-  <div class="toolbar"><b>7日分の夕食案</b><button class="btn secondary" id="applyWeek">7日分を献立に反映</button></div>
-  <div id="proposalDays"><div class="shop-empty">「1週間を提案」を押すと、夕食案を作成します。</div></div><div id="proposalBalance"></div>
-  <div class="muted" id="proposalHint">提案は登録済みレシピの料理区分・食材分類・調理方法などを参考にした簡易ルールで作成します。栄養価の計算・家族別栄養目標への最適化は、今後の段階で追加します。</div>
- </div>
-</section>
+
 <section id="balanceView" class="hide">
  <div class="panel">
   <div class="toolbar"><div><button class="nav" id="balancePrev">‹</button> <span class="period" id="balancePeriod"></span> <button class="nav" id="balanceNext">›</button></div><button class="btn secondary" id="balanceRefresh">最新の献立で再評価</button></div>
@@ -334,7 +341,7 @@ function render(){
  refreshPickers();
 }
 function refreshPickers(){types.forEach(([id])=>{let s=$("pick"+id[0].toUpperCase()+id.slice(1));s.innerHTML='<option value="">レシピを選択</option>'+db.recipes.map(r=>`<option value="${esc(r.id)}">${esc(r.name)}</option>`).join("")})}
-function changeTab(tab){$("calendarView").classList.toggle("hide",tab!=="calendar");$("recipesView").classList.toggle("hide",tab!=="recipes");$("shoppingView").classList.toggle("hide",tab!=="shopping");$("proposalView").classList.toggle("hide",tab!=="proposal");$("balanceView").classList.toggle("hide",tab!=="balance");document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));if(tab==="recipes")renderRecipes();if(tab==="shopping")renderShopping();if(tab==="proposal")renderProposal();if(tab==="balance"){balanceStart=new Date(start(selected));renderBalance()} }
+function changeTab(tab){$("calendarView").classList.toggle("hide",tab!=="calendar");$("recipesView").classList.toggle("hide",tab!=="recipes");$("shoppingView").classList.toggle("hide",tab!=="shopping");$("balanceView").classList.toggle("hide",tab!=="balance");document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));if(tab==="recipes")renderRecipes();if(tab==="shopping")renderShopping();if(tab==="balance"){balanceStart=new Date(start(selected));renderBalance()} }
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>changeTab(b.dataset.tab));
 document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{view=b.dataset.view;document.querySelectorAll("[data-view]").forEach(x=>x.classList.toggle("active",x===b));render()});
 $("prev").onclick=()=>{selected=view==="week"?add(selected,-7):new Date(selected.getFullYear(),selected.getMonth()-1,1);render()};
@@ -406,7 +413,7 @@ function openModal(r=null){editing=r?.id||null;if(closeModalOriginalHint){closeM
 function closeModal(){$("modalbg").classList.remove("show");editing=null}
 $("newRecipe").onclick=()=>openModal();$("close").onclick=closeModal;$("cancel").onclick=closeModal;$("addIngredient").onclick=()=>ingredientRow();$("modalbg").onclick=e=>{if(e.target===$("modalbg"))closeModal()};
 $("recipeForm").onsubmit=e=>{e.preventDefault();let ingredients=[...$("ingredients").children].map(row=>{let a=row.querySelectorAll("input");return{name:a[0].value.trim(),amount:a[1].value.trim(),unit:a[2].value.trim()}}).filter(x=>x.name);let r={id:editing||"r"+Date.now()+Math.random().toString(36).slice(2,6),name:$("name").value.trim(),servings:Math.max(1,Math.min(30,parseInt($("servings").value,10)||2)),category:$("category").value,cuisine:$("cuisine").value,method:$("method").value,time:$("time").value,food:$("food").value,ingredients,steps:$("steps").value,sourceType:$("sourceType").value,sourceName:$("sourceName").value,sourceDetail:$("sourceDetail").value,sourceUrl:$("sourceUrl").value};if(editing){let i=db.recipes.findIndex(x=>x.id===editing);if(i>=0)db.recipes[i]=r}else db.recipes.unshift(r);save();closeModal();renderRecipes();refreshPickers();renderBalanceIfVisible() };
-function renderRecipes(){let q=$("search").value.toLowerCase().trim(),f=$("filter").value,rs=db.recipes.filter(r=>(!f||r.category===f)&&(!q||[r.name,r.food,r.cuisine,r.method,...r.ingredients.map(x=>x.name)].join(" ").toLowerCase().includes(q)));$("recipeList").innerHTML=rs.length?rs.map(r=>`<article class="recipe"><h3>${esc(r.name)}</h3><div class="chips"><span class="chip">${esc(r.category)}</span><span class="chip">${esc(r.cuisine)}</span><span class="chip">${esc(r.method)}</span><span class="chip">大人${esc(r.servings||2)}人分</span>${r.time?`<span class="chip">${esc(r.time)}分</span>`:""}</div><p>主な食材：${esc(r.food||"未設定")}</p><p><b>材料</b><br>${r.ingredients.length?r.ingredients.map(x=>`${esc(x.name)} ${esc(x.amount)}${esc(x.unit)}`).join("<br>"):"未登録"}</p>${r.steps?`<p><b>調理手順</b><br>${esc(r.steps)}</p>`:""}<p class="muted">出典：${esc([r.sourceType,r.sourceName,r.sourceDetail].filter(Boolean).join(" / ")||"未設定")}</p><div class="actions"><button class="small" data-edit="${esc(r.id)}">編集</button><button class="small" data-plan="${esc(r.id)}">献立に追加</button><button class="small" data-del="${esc(r.id)}">削除</button></div></article>`).join(""):'<div class="empty">レシピはまだ登録されていません。<br>「＋ レシピを登録」から登録しましょう。</div>';
+function renderRecipes(){let q=$("search").value.toLowerCase().trim(),f=$("filter").value,rs=db.recipes.filter(r=>(!f||r.category===f)&&(!q||[r.name,r.food,r.cuisine,r.method,...r.ingredients.map(x=>x.name)].join(" ").toLowerCase().includes(q)));$("recipeList").innerHTML=rs.length?rs.map(r=>`<article class="recipe"><h3>${esc(r.name)}</h3><div class="chips"><span class="chip">${esc(r.category)}</span><span class="chip">${esc(r.cuisine)}</span><span class="chip">${esc(r.method)}</span><span class="chip">大人${esc(r.servings||2)}人分</span>${r.time?`<span class="chip">${esc(r.time)}分</span>`:""}</div><p>主な食材：${esc(r.food||"未設定")}</p><p><b>材料</b><br>${r.ingredients.length?r.ingredients.map(x=>`${esc(x.name)} ${["大さじ","小さじ"].includes(String(x.unit||"").trim())?`${esc(x.unit)}${esc(x.amount)}`:`${esc(x.amount)}${esc(x.unit)}`}`).join("<br>"):"未登録"}</p>${r.steps?`<p><b>調理手順</b><br>${esc(r.steps)}</p>`:""}<p class="muted">出典：${esc([r.sourceType,r.sourceName,r.sourceDetail].filter(Boolean).join(" / ")||"未設定")}</p><div class="actions"><button class="small" data-edit="${esc(r.id)}">編集</button><button class="small" data-plan="${esc(r.id)}">献立に追加</button><button class="small" data-del="${esc(r.id)}">削除</button></div></article>`).join(""):'<div class="empty">レシピはまだ登録されていません。<br>「＋ レシピを登録」から登録しましょう。</div>';
 document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>openModal(db.recipes.find(r=>r.id===b.dataset.edit)));
 document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{let r=db.recipes.find(x=>x.id===b.dataset.del);if(confirm("「"+r.name+"」を削除しますか？")){db.recipes=db.recipes.filter(x=>x.id!==r.id);save();renderRecipes();refreshPickers()}});
 document.querySelectorAll("[data-plan]").forEach(b=>b.onclick=()=>{let r=db.recipes.find(x=>x.id===b.dataset.plan);changeTab("calendar");let which=prompt("追加先を入力してください：朝食 / 昼食 / 夕食","夕食"),id=which==="朝食"?"breakfast":which==="昼食"?"lunch":which==="夕食"?"dinner":null;if(!id)return;$(id).value=$(id).value.trim()?$(id).value.trim()+"\n"+r.name:r.name;window.scrollTo({top:document.body.scrollHeight,behavior:"smooth"})})}
@@ -700,5 +707,4 @@ if ("serviceWorker" in navigator) {
   });
 }
 </script>
-
 </body></html>
