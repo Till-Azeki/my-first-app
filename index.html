@@ -308,6 +308,19 @@
  .shop-actions .btn{flex:1;min-width:0;padding-left:6px;padding-right:6px;font-size:12px}
 }
 
+
+/* v16 refinements */
+.week-row .week-day{border-right:0!important}
+.week-row .week-meal{display:flex;align-items:center;justify-content:center;border-left:0!important;text-align:center}
+.week-row.is-selected-day .week-meal{border-left:0!important}
+.today-table tbody th.today-meal-label{vertical-align:middle!important;text-align:center!important}
+.pantry-details>summary{list-style:none;display:flex;align-items:center;gap:7px;cursor:pointer;padding:2px 0}
+.pantry-details>summary::-webkit-details-marker{display:none}
+.pantry-details>summary:after{content:'＋';margin-left:auto;color:var(--green);font-size:18px;font-weight:700}
+.pantry-details[open]>summary:after{content:'－'}
+.pantry-description{margin:8px 0}
+.pantry-details .chips{margin-top:8px}
+
 </style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script></head><body><main class="app">
 <header><div class="logo">🍽</div><div><h1>わが家の献立ノート</h1><div class="sub">毎日の献立とレシピを、かんたん管理</div></div></header>
 
@@ -336,11 +349,11 @@
 <section id="calendarView">
 <div class="panel"><div class="head"><div><div class="muted">TODAY'S MENU</div><div class="today-date-row"><button class="day-nav" id="prevDay" aria-label="前の日">‹</button><div class="today" id="todayDate"></div><button class="day-nav" id="nextDay" aria-label="次の日">›</button><button class="today-jump" id="jumpToday">今日</button></div></div></div><div class="today-table-wrap"><table class="today-table" id="todayMeals"></table></div></div>
 <div class="panel"><div class="toolbar"><div><button class="nav" id="prev">‹</button> <span class="period" id="period"></span> <button class="nav" id="next">›</button></div><div style="display:flex;align-items:center;gap:8px"><button class="btn secondary calendar-jump" id="calendarJump">今週</button><div class="switch"><button class="active" data-view="week">週間</button><button data-view="month">月間</button></div></div></div><div class="cal" id="calendar"></div></div>
-<div class="panel hide" id="mealEditorPanel"><div class="head editor-heading"><div><b class="section-title">献立を登録</b><div class="editor-date-row"><button class="day-nav" id="prevEditDay" aria-label="前の日">◀</button><span id="editTitle"></span><button class="day-nav" id="nextEditDay" aria-label="次の日">▶</button></div><div class="muted">料理の種類ごとにレシピを選択、または手入力できます。</div></div></div><div class="editgrid">
+<div class="panel" id="mealEditorPanel"><div class="head editor-heading"><div><b class="section-title">献立を登録</b><div class="editor-date-row"><button class="day-nav" id="prevEditDay" aria-label="前の日">◀</button><span id="editTitle"></span><button class="day-nav" id="nextEditDay" aria-label="次の日">▶</button></div><div class="muted">料理の種類ごとにレシピを選択、または手入力できます。</div></div></div><div class="editgrid">
 <details class="meal-edit-section"><summary class="meal-edit-title">☀️ 朝食</summary><div class="category-editor-grid" id="entries-breakfast"></div></details>
 <details class="meal-edit-section"><summary class="meal-edit-title">🌤 昼食</summary><div class="category-editor-grid" id="entries-lunch"></div></details>
 <details class="meal-edit-section"><summary class="meal-edit-title">🌙 夕食</summary><div class="category-editor-grid" id="entries-dinner"></div></details></div>
-<div class="toolbar" style="margin-top:12px"><div><button class="btn primary" id="saveMeals">献立を保存</button> <button class="btn danger" id="deleteMeals">この日の献立を削除</button></div><span class="muted" id="status">ブラウザに自動保存されます。</span></div></div>
+<div class="toolbar" style="margin-top:12px"><div><button class="btn primary" id="saveMeals">献立を保存</button> <button class="btn danger" id="deleteMeals">この日の献立を削除</button></div><span class="muted" id="status"></span></div></div>
 <section id="proposalView">
  <div class="panel">
   <div class="head"><div><b class="section-title">1週間の献立を登録</b><div class="muted">1週間分の夕食の献立を登録できます</div></div></div>
@@ -366,15 +379,17 @@
   <div class="muted" id="shopHint">指定した開始日から終了日までの献立に登録されたレシピ材料を集計します。</div>
   <div class="toolbar" style="margin-top:12px;justify-content:flex-start"><label for="shopPeople"><b>買い物人数（大人）</b></label><input id="shopPeople" class="fieldinput" type="number" min="1" max="30" step="1" value="2" style="width:90px"><span class="muted">人分（この週の朝・昼・夕すべてに適用）</span></div>
  </div>
- <div class="panel">
-  <div class="head"><div><b>常備品リスト</b><div class="muted">ここに登録した調味料などは買い物リストから除外します。</div></div></div>
-  <div id="pantryChips" class="chips"></div>
-  <div class="toolbar" style="margin-top:10px"><input id="pantryInput" class="fieldinput" placeholder="常備品を追加（例：酢）"><button class="btn secondary" id="addPantry">追加</button></div>
+ <div class="panel pantry-panel">
+  <details class="pantry-details"><summary><b>常備品リスト</b><span class="muted">（詳細を表示）</span></summary>
+   <div class="muted pantry-description">ここに登録した調味料などは買い物リストから除外します。</div>
+   <div id="pantryChips" class="chips"></div>
+   <div class="toolbar" style="margin-top:10px"><input id="pantryInput" class="fieldinput" placeholder="常備品を追加（例：酢）"><button class="btn secondary" id="addPantry">追加</button></div>
+  </details>
  </div>
  <div class="panel">
   <div class="head"><div><b>買い物リスト</b><div class="muted">食材カテゴリ別・使用する料理名つき。数量は必要に応じて編集できます。</div></div><button class="btn secondary" id="addShopItem">＋ 食材を追加</button></div>
   <div id="shoppingItems"></div>
-  <div class="toolbar" style="margin-top:12px"><span class="muted" id="shopCount"></span><button class="btn secondary" id="saveShop">リストを保存</button></div>
+  <div class="toolbar" style="margin-top:12px"><span class="muted" id="shopCount"></span><div class="actions"><button class="btn secondary" id="copyKeep">Google Keep用にコピー</button><button class="btn secondary" id="saveShop">リストを保存</button></div></div>
  </div>
 </section>
 
@@ -739,6 +754,19 @@ $("rebuildShop").onclick=()=>{
   : "集計対象の材料が見つかりませんでした。指定期間の献立に、レシピ管理に登録した料理名を追加し、材料の数量・単位を確認してください。";
 };
 $("saveShop").onclick=()=>{$("shopHint").textContent="この週のリストを保存しました。";save()};
+$("copyKeep").onclick=async()=>{
+ const list=(shopData().items||[]).map(x=>{const name=String(x.name||"").trim();if(!name)return "";const qty=String(x.qty??"").trim(),unit=String(x.unit??"").trim();return [name,qty+unit].filter(Boolean).join(" ")}).filter(Boolean).join("\n");
+ if(!list){alert("コピーできる買い物項目がありません。");return}
+ try{
+  if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(list)}
+  else{throw new Error("clipboard unavailable")}
+  $("shopHint").textContent="Google Keepに貼り付けるリストをコピーしました。";
+ }catch(e){
+  const area=document.createElement("textarea");area.value=list;area.style.position="fixed";area.style.opacity="0";document.body.append(area);area.select();
+  const ok=document.execCommand("copy");area.remove();
+  if(ok){$("shopHint").textContent="Google Keepに貼り付けるリストをコピーしました。"}else{prompt("以下をコピーしてGoogle Keepに貼り付けてください。",list)}
+ }
+};
 $("addPantry").onclick=()=>{let v=$("pantryInput").value.trim();if(v&&!db.pantry.includes(v)){db.pantry.push(v);save();$("pantryInput").value="";renderPantry()}};
 $("addShopItem").onclick=()=>{let n=prompt("食材名");if(!n?.trim())return;let q=prompt("数量","1")||"",u=prompt("単位","")||"",s=shopData();s.items.push({id:"manual_"+Date.now(),name:n.trim(),qty:q,unit:u,category:foodCat(n),dishes:[],checked:false,manual:true});db.shopping[shopDataKey()]=s;save();renderShopping()};
 
