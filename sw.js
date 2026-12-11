@@ -1,5 +1,5 @@
-// Cache version bumped to v13 to force installed PWA clients to refresh the app shell.
-const CACHE_NAME = "wagaya-meal-planner-pwa-v13";
+// Cache version bumped to v14 to refresh the installed PWA app shell.
+const CACHE_NAME = "wagaya-meal-planner-pwa-v14";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -29,10 +29,7 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const request = event.request;
   const url = new URL(request.url);
-
-  // Do not cache Supabase/API traffic or third-party scripts.
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
-
   if (request.mode === "navigate") {
     event.respondWith(
       fetch(request)
@@ -45,7 +42,6 @@ self.addEventListener("fetch", (event) => {
     );
     return;
   }
-
   event.respondWith(
     caches.match(request).then((cached) => {
       if (cached) return cached;
