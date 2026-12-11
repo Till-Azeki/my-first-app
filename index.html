@@ -28,6 +28,108 @@
 .balance-score{font-size:25px;font-weight:800;color:var(--green)}.balance-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.balance-metric{background:#f8faf7;border-radius:10px;padding:11px}.balance-bar{height:8px;background:#e8eee8;border-radius:9px;overflow:hidden;margin:6px 0}.balance-bar span{display:block;height:100%;background:var(--green);border-radius:9px}.balance-day{border-top:1px solid var(--line);padding:10px 0}.balance-meal{font-size:12px;margin:4px 0}.balance-note{font-size:12px;padding:8px 10px;background:#f8faf7;border-radius:8px;margin:6px 0}.balance-warn{color:#9a6225}.balance-good{color:var(--green)}@media(max-width:680px){.balance-grid{grid-template-columns:1fr}}
 
 .ocr-panel{background:#f8faf7;border:1px solid var(--line);border-radius:13px;padding:12px;margin:0 0 13px}.ocr-preview{display:none;max-width:100%;max-height:260px;object-fit:contain;border-radius:9px;margin-top:9px}.ocr-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}.ocr-status{font-size:12px;color:var(--muted);margin-top:8px;white-space:pre-wrap}.ocr-raw{width:100%;min-height:110px;border:1px solid var(--line);border-radius:8px;padding:9px;font-size:12px;margin-top:8px}
+
+
+/* ===== Responsive layout refinement: PC / iPad / smartphone ===== */
+/* Wide PC: use the available workspace without making text lines too long. */
+@media (min-width: 1200px) {
+  .app {
+    max-width: 1440px;
+    padding: 24px 28px 56px;
+  }
+  header { margin-bottom: 20px; }
+  h1 { font-size: 23px; }
+  .sub { font-size: 13px; }
+  .tabs { gap: 6px; margin-bottom: 20px; }
+  .tab { padding: 13px 16px; font-size: 14px; }
+  .panel { padding: 20px; margin-bottom: 18px; }
+  .grid2 { grid-template-columns: minmax(0, 1.7fr) minmax(260px, .8fr); gap: 18px; }
+  .today { font-size: 26px; }
+  .meals { gap: 12px; }
+  .mini { padding: 13px; font-size: 13px; }
+  .cal { gap: 8px; }
+  .day { min-height: 142px; padding: 9px; border-radius: 12px; }
+  .day strong { font-size: 14px; }
+  .weekday { font-size: 11px; margin-top: 7px; padding-top: 7px; }
+  .weekday span { font-size: 12px; line-height: 1.45; white-space: normal; }
+  .line { font-size: 11px; }
+  .editgrid { gap: 12px; }
+  .editbox { padding: 14px; }
+  .editbox label { font-size: 13px; }
+  .editbox textarea { min-height: 110px; font-size: 14px; }
+  .recipes { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .recipe { padding: 17px; }
+  .recipe h3 { font-size: 18px; }
+  .recipe p { font-size: 13px; line-height: 1.65; }
+  .btn { padding: 12px 17px; }
+  .fieldinput, .field input, .field select, .field textarea { padding: 11px 12px; }
+  .modal { width: min(900px, 100%); padding: 22px; }
+  .balance-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* iPad landscape and medium-width laptops. */
+@media (min-width: 681px) and (max-width: 1199px) {
+  .app { max-width: 1100px; padding: 18px 18px 44px; }
+  .panel { padding: 17px; }
+  .tab { padding: 11px 8px; font-size: 13px; }
+  .grid2 { grid-template-columns: minmax(0, 1.35fr) minmax(210px, .75fr); }
+  .day { min-height: 116px; padding: 7px; }
+  .weekday span { font-size: 10px; white-space: normal; }
+  .line { font-size: 10px; }
+  .recipes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .editgrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .editbox { padding: 9px; }
+  .editbox textarea { min-height: 90px; }
+  .modal { width: min(820px, 100%); }
+}
+
+/* iPad portrait: prioritize readable controls and comfortable touch targets. */
+@media (min-width: 681px) and (max-width: 900px) and (orientation: portrait) {
+  .app { padding: 14px 14px 36px; }
+  .tabs {
+    overflow-x: auto;
+    justify-content: flex-start;
+    scrollbar-width: thin;
+  }
+  .tab { flex: 0 0 auto; min-width: 128px; }
+  .grid2 { grid-template-columns: 1fr; }
+  .quick { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .quick .btn { min-height: 48px; padding: 9px 7px; font-size: 12px; }
+  .editgrid { grid-template-columns: 1fr; }
+  .editbox textarea { min-height: 88px; }
+  .cal { gap: 4px; }
+  .day { min-height: 102px; padding: 5px; }
+  .weekday span { font-size: 10px; }
+  .shop-row { grid-template-columns: 28px minmax(90px, 1fr) minmax(70px, .65fr) minmax(60px, .55fr) minmax(90px, 1.2fr) 32px; }
+}
+
+/* Touch usability across tablets and phones. */
+@media (pointer: coarse) {
+  button, .nav, .switch button, .tab, .small {
+    min-height: 42px;
+  }
+  input, select, textarea {
+    font-size: 16px;
+  }
+  .picker button, .actions .small { min-height: 40px; }
+}
+
+/* Keep the original compact phone layout, with a few usability refinements. */
+@media (max-width: 680px) {
+  .app { padding: 12px 10px 30px; }
+  header { gap: 8px; }
+  h1 { font-size: 18px; }
+  .tabs { overflow-x: auto; gap: 3px; scrollbar-width: thin; }
+  .tab { flex: 0 0 auto; min-width: 112px; padding: 10px 8px; font-size: 12px; }
+  .panel { padding: 13px; border-radius: 13px; }
+  .quick { grid-template-columns: 1fr; }
+  .day { min-height: 78px; }
+  .weekday span { white-space: normal; }
+  .modalbg { padding: 0; }
+  .modal { max-height: 94dvh; border-radius: 18px 18px 0 0; padding: 15px; }
+  .ingredient { grid-template-columns: minmax(0, 1fr) minmax(55px, .55fr) minmax(48px, .5fr) 30px; }
+}
+
 </style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script></head><body><main class="app">
 <header><div class="logo">🍽</div><div><h1>わが家の献立ノート</h1><div class="sub">毎日の献立とレシピを、かんたん管理</div></div></header>
 
