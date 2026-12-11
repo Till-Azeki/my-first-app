@@ -186,6 +186,9 @@
 .week-row{display:contents;border:0;padding:0;text-align:left;color:inherit}
 .week-row .week-cell{cursor:pointer}
 .week-row:hover .week-cell{background:#f5faf6}
+.week-row.week-day-end .week-cell{border-bottom:3px solid #9eaaa0}
+.week-dish ul{margin:0;padding-left:1.15em;line-height:1.5}
+.week-dish li{padding-left:0.05em;margin:0 0 2px}
 .week-meal{font-weight:700;text-align:center;background:#fafbf9}
 .week-dish.is-empty{color:#a0a6a1;background:#f4f5f3}
 .week-dish span{display:block;white-space:pre-line;line-height:1.45}
@@ -403,9 +406,9 @@ function render(){
   cal.className="week-grid";
   cal.innerHTML='<div class="week-cell week-head">日付</div><div class="week-cell week-head">時間</div>'+dishCategories.map(c=>`<div class="week-cell week-head">${c}</div>`).join("");
   for(let i=0;i<7;i++){const d=add(first,i),data=day(d),dateKey=k(d);
-   types.forEach(([id,label])=>{const items=mealItems(data,id),cells=dishCategories.map(cat=>{const names=items.filter(x=>x.category===cat).map(x=>x.name);return `<div class="week-cell week-dish ${names.length?"":"is-empty"}"><span>${names.length?names.map(esc).join("\n"):"－"}</span></div>`}).join("");
+   types.forEach(([id,label])=>{const items=mealItems(data,id),cells=dishCategories.map(cat=>{const names=items.filter(x=>x.category===cat).map(x=>x.name);const content=["主菜","副菜"].includes(cat)&&names.length?`<ul>${names.map(n=>`<li>${esc(n)}</li>`).join("")}</ul>`:`<span>${names.length?names.map(esc).join("\\n"):"－"}</span>`;return `<div class="week-cell week-dish ${names.length?"":"is-empty"}">${content}</div>`}).join("");
     const dayCell=`<div class="week-cell week-day">${id==="breakfast"?fmt(d,{month:"numeric",day:"numeric",weekday:"short"}):""}</div>`;
-    const row=document.createElement("div");row.className="week-row";row.innerHTML=dayCell+`<div class="week-cell week-meal">${label}</div>`+cells;row.onclick=()=>{selected=d;$("mealEditorPanel").classList.remove("hide");render();};cal.append(row);
+    const row=document.createElement("div");row.className="week-row"+(id==="dinner"?" week-day-end":"");row.innerHTML=dayCell+`<div class="week-cell week-meal">${label}</div>`+cells;row.onclick=()=>{selected=d;$("mealEditorPanel").classList.remove("hide");render();};cal.append(row);
    });
   }
  }else{

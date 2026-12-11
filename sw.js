@@ -1,4 +1,4 @@
-const CACHE_NAME = "wagaya-meal-planner-pwa-v8";
+const CACHE_NAME = "wagaya-meal-planner-pwa-v9";
 const APP_SHELL = [
   "./",
   "./index.html",
