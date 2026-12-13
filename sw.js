@@ -1,5 +1,5 @@
 // Cache version bumped to v16 to refresh the installed PWA app shell.
-const CACHE_NAME = "wagaya-meal-planner-pwa-v16";
+const CACHE_NAME = "wagaya-meal-planner-pwa-v17";
 const APP_SHELL = [
   "./",
   "./index.html",

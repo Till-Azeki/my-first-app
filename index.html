@@ -321,6 +321,30 @@
 .pantry-description{margin:8px 0}
 .pantry-details .chips{margin-top:8px}
 
+
+/* v17: recipe import flow, image orientation and iPhone modal usability */
+.choice-bg{z-index:55;align-items:center}
+.choice-modal{max-width:520px;max-height:88dvh}
+.choice-actions{display:grid;gap:9px;margin-top:14px}
+.choice-option{display:grid;grid-template-columns:42px minmax(0,1fr) 18px;align-items:center;gap:10px;width:100%;padding:13px;border:1px solid var(--line);border-radius:12px;background:#fbfcfa;text-align:left;color:var(--ink)}
+.choice-option:active{background:#eef5ef}
+.choice-icon{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:11px;background:#eaf2ec;color:var(--green);font-size:22px;font-weight:700}
+.choice-option b{display:block;font-size:14px}
+.choice-option small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
+.choice-arrow{font-size:24px;color:#8a998f}
+.modalbg{z-index:60}
+.modal{max-height:calc(100dvh - 12px);overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.modalactions{position:sticky;bottom:-1px;background:#fff;padding:12px 0 calc(8px + env(safe-area-inset-bottom));z-index:2;border-top:1px solid #eef1ed}
+.ocr-panel{scroll-margin-top:16px}
+.ocr-preview{max-height:42vh;width:auto;max-width:100%;object-fit:contain;background:#f1f3f1}
+@media(max-width:680px){
+ .modalbg{z-index:60;padding:0}
+ .modal{width:100%;max-height:calc(100dvh - env(safe-area-inset-top));border-radius:18px 18px 0 0;padding:15px 15px calc(10px + env(safe-area-inset-bottom))}
+ .modalactions{margin-left:-15px;margin-right:-15px;padding:12px 15px calc(8px + env(safe-area-inset-bottom))}
+ .choice-bg{padding:14px;align-items:center}
+ .choice-modal{width:100%;max-height:88dvh;border-radius:18px;padding:16px}
+}
+
 </style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script></head><body><main class="app">
 <header><div class="logo">🍽</div><div><h1>わが家の献立ノート</h1><div class="sub">毎日の献立とレシピを、かんたん管理</div></div></header>
 
@@ -369,7 +393,9 @@
  </div>
 </section></section>
 <section id="recipesView" class="hide"><div class="head"><div><h2>レシピ一覧</h2><div class="muted">料理名・材料・分量・調理手順を登録します。</div></div><button class="btn primary" id="newRecipe">＋ レシピを登録</button></div>
-<div class="ocr-panel"><b>📷 画像からレシピを読み取る</b><div class="muted">料理本の写真、Webサイト・レシピアプリのスクリーンショットに対応します。画像はこの端末のブラウザ内で読み取り、サーバーには送信しません。</div><input id="recipeImage" type="file" accept="image/*" class="fieldinput" style="width:100%;margin-top:9px"><img id="ocrImagePreview" class="ocr-preview" alt="選択したレシピ画像"><div class="ocr-actions"><button type="button" class="btn secondary" id="runOcr" disabled>画像を読み取る</button><button type="button" class="small" id="clearOcr">画像をクリア</button></div><div id="ocrStatus" class="ocr-status">画像を選択してください。</div><textarea id="ocrRaw" class="ocr-raw" placeholder="読み取った文字がここに表示されます。必要に応じて修正できます。" style="display:none"></textarea><div class="ocr-actions"><button type="button" class="btn primary" id="useOcrText" style="display:none">読み取った内容をレシピ登録画面へ反映</button></div></div>
+<input id="recipeCameraInput" type="file" accept="image/*" capture="environment" class="hide">
+<input id="recipeFileInput" type="file" accept="image/*" class="hide">
+<div class="ocr-panel hide" id="ocrPanel"><b>画像からレシピを読み取る</b><div class="muted">撮影した写真、料理本の画像、Webサイト・レシピアプリのスクリーンショットに対応します。画像はこの端末のブラウザ内で読み取り、サーバーには送信しません。</div><img id="ocrImagePreview" class="ocr-preview" alt="選択したレシピ画像"><div class="ocr-actions"><button type="button" class="btn secondary" id="runOcr" disabled>画像を読み取る</button><button type="button" class="small" id="clearOcr">画像を選び直す</button></div><div id="ocrStatus" class="ocr-status">画像を選択してください。</div><textarea id="ocrRaw" class="ocr-raw" placeholder="読み取った文字がここに表示されます。必要に応じて修正できます。" style="display:none"></textarea><div class="ocr-actions"><button type="button" class="btn primary" id="useOcrText" style="display:none">読み取った内容をレシピ登録画面へ反映</button></div></div>
 <div class="recipe-tools"><input class="fieldinput" id="search" placeholder="料理名・材料で検索"><select id="filter" class="fieldinput"><option value="">すべての料理区分</option><option>主食</option><option>主菜</option><option>副菜</option><option>汁物</option></select></div><div class="recipes" id="recipeList"></div></section>
 
 <section id="shoppingView" class="hide">
@@ -401,6 +427,7 @@
  <div id="balanceReport"></div>
 </section>
 </main>
+<div class="modalbg choice-bg" id="recipeEntryChoice"><div class="modal choice-modal"><div class="modalhead"><h2>レシピの登録方法</h2><button class="close" id="closeRecipeChoice">×</button></div><div class="choice-actions"><button type="button" class="choice-option" id="chooseManual"><span class="choice-icon">✎</span><span><b>手入力で登録</b><small>料理名・材料・手順を直接入力</small></span><span class="choice-arrow">›</span></button><button type="button" class="choice-option" id="chooseCamera"><span class="choice-icon">◎</span><span><b>写真を撮影して登録</b><small>カメラでレシピを撮影して文字を読み取り</small></span><span class="choice-arrow">›</span></button><button type="button" class="choice-option" id="chooseFile"><span class="choice-icon">▧</span><span><b>画像ファイルを選択</b><small>保存済みの写真やスクリーンショットを読み取り</small></span><span class="choice-arrow">›</span></button></div></div></div>
 <div class="modalbg" id="modalbg"><div class="modal"><div class="modalhead"><h2 id="modalTitle">レシピを登録</h2><button class="close" id="close">×</button></div>
 <form id="recipeForm"><div class="formgrid">
 <div class="field full"><label>料理名 *</label><input id="name" required placeholder="例：鶏の照り焼き"></div>
@@ -615,12 +642,102 @@ $("saveMeals").onclick=()=>{let d={};types.forEach(([id])=>{const root=$("entrie
 $("deleteMeals").onclick=()=>{if(confirm("この日の献立を削除しますか？")){delete db.meals[k(selected)];save();render();updateBalanceAfterMealChange()}};
 
 
-// Step 7: 画像からレシピを読み取る（OCRは端末内ブラウザで実行）
+// Step 7: 写真・画像ファイルからレシピを読み取る（端末内OCR）
 let selectedRecipeImage=null,ocrRecognizedText="";
-const imageInput=$("recipeImage");
-imageInput.onchange=()=>{const file=imageInput.files?.[0];selectedRecipeImage=file||null;$("runOcr").disabled=!file;$("ocrRaw").style.display="none";$("useOcrText").style.display="none";$("ocrStatus").textContent=file?`選択中：${file.name}\n「画像を読み取る」を押してください。`:"画像を選択してください。";if(file){$("ocrImagePreview").src=URL.createObjectURL(file);$("ocrImagePreview").style.display="block"}else{$("ocrImagePreview").style.display="none"}};
-$("clearOcr").onclick=()=>{imageInput.value="";selectedRecipeImage=null;ocrRecognizedText="";$("runOcr").disabled=true;$("ocrImagePreview").removeAttribute("src");$("ocrImagePreview").style.display="none";$("ocrRaw").value="";$("ocrRaw").style.display="none";$("useOcrText").style.display="none";$("ocrStatus").textContent="画像を選択してください。"};
-$("runOcr").onclick=async()=>{if(!selectedRecipeImage)return;if(!window.Tesseract){$("ocrStatus").textContent="文字読み取り機能を読み込めませんでした。インターネット接続を確認して再読み込みしてください。";return}const btn=$("runOcr");btn.disabled=true;$("ocrStatus").textContent="日本語の文字を読み取っています。画像によっては1分程度かかる場合があります。";try{const worker=await Tesseract.createWorker("jpn",1,{logger:m=>{if(m.status==="recognizing text")$("ocrStatus").textContent=`文字を読み取り中… ${Math.round((m.progress||0)*100)}%`}});const result=await worker.recognize(selectedRecipeImage);await worker.terminate();ocrRecognizedText=(result.data.text||"").trim();$("ocrRaw").value=ocrRecognizedText;$("ocrRaw").style.display="block";$("useOcrText").style.display=ocrRecognizedText?"inline-block":"none";$("ocrStatus").textContent=ocrRecognizedText?"読み取りが完了しました。誤認識がある場合は下の文字欄で修正してから、登録画面へ反映してください。":"文字を読み取れませんでした。画像を明るく・大きく撮り直してお試しください。"}catch(err){console.error(err);$("ocrStatus").textContent="読み取りに失敗しました。通信環境を確認し、画像を選び直してお試しください。"}finally{btn.disabled=!selectedRecipeImage}};
+const cameraInput=$("recipeCameraInput"),fileInput=$("recipeFileInput");
+const imageInput={files:[]};
+function openRecipeEntryChoice(){$("recipeEntryChoice").classList.add("show")}
+function closeRecipeEntryChoice(){$("recipeEntryChoice").classList.remove("show")}
+function showOcrPanel(file){
+ selectedRecipeImage=file||null;
+ $("ocrPanel").classList.toggle("hide",!file);
+ $("runOcr").disabled=!file;
+ $("ocrRaw").style.display="none";$("ocrRaw").value="";
+ $("useOcrText").style.display="none";ocrRecognizedText="";
+ if(file){
+  $("ocrImagePreview").src=URL.createObjectURL(file);
+  $("ocrImagePreview").style.display="block";
+  $("ocrStatus").textContent=`選択中：${file.name||"撮影した写真"}\n「画像を読み取る」を押してください。`;
+  setTimeout(()=>$("ocrPanel").scrollIntoView({behavior:"smooth",block:"start"}),80);
+ }else{
+  $("ocrImagePreview").removeAttribute("src");$("ocrImagePreview").style.display="none";
+  $("ocrStatus").textContent="画像を選択してください。";
+ }
+}
+function handleRecipeImageChange(input){
+ const file=input.files?.[0]||null;
+ if(file && !file.type.startsWith("image/")){$("ocrStatus").textContent="画像ファイルを選択してください。";return}
+ showOcrPanel(file);
+}
+cameraInput.onchange=()=>handleRecipeImageChange(cameraInput);
+fileInput.onchange=()=>handleRecipeImageChange(fileInput);
+$("newRecipe").onclick=openRecipeEntryChoice;
+$("closeRecipeChoice").onclick=closeRecipeEntryChoice;
+$("recipeEntryChoice").onclick=e=>{if(e.target===$("recipeEntryChoice"))closeRecipeEntryChoice()};
+$("chooseManual").onclick=()=>{closeRecipeEntryChoice();openModal()};
+$("chooseCamera").onclick=()=>{closeRecipeEntryChoice();cameraInput.value="";cameraInput.click()};
+$("chooseFile").onclick=()=>{closeRecipeEntryChoice();fileInput.value="";fileInput.click()};
+$("clearOcr").onclick=()=>{cameraInput.value="";fileInput.value="";showOcrPanel(null)};
+async function imageFileToOcrBlob(file){
+ // createImageBitmap applies EXIF orientation (including iPhone portrait photos) before drawing.
+ let bitmap=null,objectUrl=null,img=null,source=null,width=0,height=0;
+ try{
+  if("createImageBitmap" in window){
+   try{bitmap=await createImageBitmap(file,{imageOrientation:"from-image"})}
+   catch(_){bitmap=await createImageBitmap(file)}
+   source=bitmap;width=bitmap.width;height=bitmap.height;
+  }else{
+   objectUrl=URL.createObjectURL(file);
+   img=await new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=reject;image.src=objectUrl});
+   source=img;width=img.naturalWidth;height=img.naturalHeight;
+  }
+  if(!width||!height)throw new Error("画像サイズを取得できませんでした");
+  // Normalize orientation into pixels and enlarge small photos for more reliable Japanese OCR.
+  const scale=Math.min(2.2,2600/Math.max(width,height));
+  const canvas=document.createElement("canvas");
+  canvas.width=Math.max(1,Math.round(width*scale));canvas.height=Math.max(1,Math.round(height*scale));
+  const ctx=canvas.getContext("2d",{willReadFrequently:true});
+  ctx.fillStyle="#fff";ctx.fillRect(0,0,canvas.width,canvas.height);
+  ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality="high";
+  ctx.drawImage(source,0,0,canvas.width,canvas.height);
+  // Gentle contrast enhancement; avoid hard thresholding that can erase thin Japanese strokes.
+  try{
+   const frame=ctx.getImageData(0,0,canvas.width,canvas.height),d=frame.data;
+   for(let i=0;i<d.length;i+=4){
+    const gray=.299*d[i]+.587*d[i+1]+.114*d[i+2];
+    const adjusted=Math.max(0,Math.min(255,(gray-128)*1.12+128));
+    d[i]=d[i+1]=d[i+2]=adjusted;
+   }
+   ctx.putImageData(frame,0,0);
+  }catch(_){}
+  return await new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error("画像を変換できませんでした")),"image/jpeg",.94));
+ }finally{
+  if(bitmap)bitmap.close?.();
+  if(objectUrl)URL.revokeObjectURL(objectUrl);
+ }
+}
+$("runOcr").onclick=async()=>{
+ if(!selectedRecipeImage)return;
+ if(!window.Tesseract){$("ocrStatus").textContent="文字読み取り機能を読み込めませんでした。インターネット接続を確認して再読み込みしてください。";return}
+ const btn=$("runOcr");btn.disabled=true;
+ $("ocrStatus").textContent="写真の向きを補正し、読み取りやすい画像に調整しています…";
+ let worker=null;
+ try{
+  const normalizedImage=await imageFileToOcrBlob(selectedRecipeImage);
+  $("ocrStatus").textContent="日本語の文字を読み取っています。画像によっては1分程度かかる場合があります。";
+  worker=await Tesseract.createWorker("jpn",1,{logger:m=>{if(m.status==="recognizing text")$("ocrStatus").textContent=`文字を読み取り中… ${Math.round((m.progress||0)*100)}%`}});
+  const result=await worker.recognize(normalizedImage);
+  ocrRecognizedText=(result.data.text||"").trim();
+  $("ocrRaw").value=ocrRecognizedText;$("ocrRaw").style.display="block";
+  $("useOcrText").style.display=ocrRecognizedText?"inline-block":"none";
+  $("ocrStatus").textContent=ocrRecognizedText?"読み取りが完了しました。誤認識がある場合は下の文字欄で修正してから、登録画面へ反映してください。":"文字を読み取れませんでした。文字が正面を向くよう撮影し、明るい場所で撮り直してください。";
+ }catch(err){
+  console.error(err);$("ocrStatus").textContent="読み取りに失敗しました。画像を選び直してお試しください。";
+ }finally{
+  if(worker)try{await worker.terminate()}catch(_){}
+  btn.disabled=!selectedRecipeImage;
+ }
+};
 function parseOcrRecipe(text){
  const rawLines=String(text||"").replace(/\r/g,"").split("\n");
  const cleanLine=(value)=>value.replace(/[\u00a0\t]/g," ").replace(/[‐‑‒–—―]/g,"-").replace(/[：:]/g,"：").trim();
@@ -666,14 +783,14 @@ function parseOcrRecipe(text){
  const steps=stepI>=0?lines.slice(stepI+1).filter(x=>!ignore.test(x)).join("\n").trim():"";
  return{title,ingredients,steps};
 }
-$("useOcrText").onclick=()=>{const raw=$("ocrRaw").value.trim();if(!raw){alert("読み取った文字がありません。");return}const parsed=parseOcrRecipe(raw);openModal();if(parsed.title)$('name').value=parsed.title;$('sourceType').value="その他";$('sourceName').value="画像から読み取り";$('sourceDetail').value=selectedRecipeImage?.name||"";$('ingredients').innerHTML="";(parsed.ingredients.length?parsed.ingredients:[{name:"",amount:"",unit:""}]).forEach(ingredientRow);$('steps').value=parsed.steps;const hint=document.createElement('div');hint.className='balance-note';hint.textContent='画像から読み取った仮入力です。料理名・材料名・分量・調理手順を確認し、必要な分類も選択してから保存してください。';$('ingredients').before(hint);$('recipeForm').dataset.ocrHint="1";closeModalOriginalHint=hint;};
+$("useOcrText").onclick=()=>{const raw=$("ocrRaw").value.trim();if(!raw){alert("読み取った文字がありません。");return}const parsed=parseOcrRecipe(raw);openModal();if(parsed.title)$('name').value=parsed.title;$('sourceType').value="その他";$('sourceName').value="画像から読み取り";$('sourceDetail').value=selectedRecipeImage?.name||"";$('ingredients').innerHTML="";(parsed.ingredients.length?parsed.ingredients:[{name:"",amount:"",unit:""}]).forEach(ingredientRow);$('steps').value=parsed.steps;const hint=document.createElement('div');hint.className='balance-note';hint.textContent='画像から読み取った仮入力です。料理名・材料名・分量・調理手順を確認し、必要な分類も選択してから保存してください。';$('ingredients').before(hint);$('recipeForm').dataset.ocrHint="1";closeModalOriginalHint=hint;$('ocrPanel').classList.add('hide');};
 
 // レシピ登録・編集
 function ingredientRow(v={name:"",amount:"",unit:""}){let row=document.createElement("div");row.className="ingredient";row.innerHTML=`<input placeholder="材料名" value="${esc(v.name)}"><input placeholder="分量" value="${esc(v.amount)}"><input placeholder="単位" value="${esc(v.unit)}"><button type="button" class="danger">×</button>`;row.querySelector("button").onclick=()=>row.remove();$("ingredients").append(row)}
 let closeModalOriginalHint=null;
 function openModal(r=null){editing=r?.id||null;if(closeModalOriginalHint){closeModalOriginalHint.remove();closeModalOriginalHint=null;}$("recipeForm").reset();$("ingredients").innerHTML="";$("modalTitle").textContent=r?"レシピを編集":"レシピを登録";if(r){$("name").value=r.name;$("servings").value=r.servings||2;$("category").value=r.category;$("cuisine").value=r.cuisine;$("method").value=r.method;$("time").value=r.time||"";$("food").value=r.food||"";$("steps").value=r.steps||"";$("sourceType").value=r.sourceType||"オリジナル";$("sourceName").value=r.sourceName||"";$("sourceDetail").value=r.sourceDetail||"";$("sourceUrl").value=r.sourceUrl||"";(r.ingredients||[]).forEach(ingredientRow)}else{$("servings").value=2;ingredientRow()}$("modalbg").classList.add("show")}
 function closeModal(){$("modalbg").classList.remove("show");editing=null}
-$("newRecipe").onclick=()=>openModal();$("close").onclick=closeModal;$("cancel").onclick=closeModal;$("addIngredient").onclick=()=>ingredientRow();$("modalbg").onclick=e=>{if(e.target===$("modalbg"))closeModal()};
+$("close").onclick=closeModal;$("cancel").onclick=closeModal;$("addIngredient").onclick=()=>ingredientRow();$("modalbg").onclick=e=>{if(e.target===$("modalbg"))closeModal()};
 $("recipeForm").onsubmit=e=>{e.preventDefault();let ingredients=[...$("ingredients").children].map(row=>{let a=row.querySelectorAll("input");return{name:a[0].value.trim(),amount:a[1].value.trim(),unit:a[2].value.trim()}}).filter(x=>x.name);let r={id:editing||"r"+Date.now()+Math.random().toString(36).slice(2,6),name:$("name").value.trim(),servings:Math.max(1,Math.min(30,parseInt($("servings").value,10)||2)),category:$("category").value,cuisine:$("cuisine").value,method:$("method").value,time:$("time").value,food:$("food").value,ingredients,steps:$("steps").value,sourceType:$("sourceType").value,sourceName:$("sourceName").value,sourceDetail:$("sourceDetail").value,sourceUrl:$("sourceUrl").value};if(editing){let i=db.recipes.findIndex(x=>x.id===editing);if(i>=0)db.recipes[i]=r}else db.recipes.unshift(r);save();closeModal();renderRecipes();refreshPickers();renderBalanceIfVisible() };
 function renderRecipes(){let q=$("search").value.toLowerCase().trim(),f=$("filter").value,rs=db.recipes.filter(r=>(!f||r.category===f)&&(!q||[r.name,r.food,r.cuisine,r.method,...r.ingredients.map(x=>x.name)].join(" ").toLowerCase().includes(q)));$("recipeList").innerHTML=rs.length?rs.map(r=>`<article class="recipe"><details class="recipe-detail"><summary><h3>${esc(r.name)}</h3><div class="chips"><span class="chip">${esc(r.category)}</span><span class="chip">${esc(r.cuisine)}</span><span class="chip">${esc(r.method)}</span><span class="chip">大人${esc(r.servings||2)}人分</span>${r.time?`<span class="chip">${esc(r.time)}分</span>`:""}</div><span class="recipe-expand-hint">タップして詳細を表示 ▾</span></summary><div class="recipe-extra"><p>主な食材：${esc(r.food||"未設定")}</p><p><b>材料</b><br>${r.ingredients.length?r.ingredients.map(x=>`${esc(x.name)} ${["大さじ","小さじ"].includes(String(x.unit||"").trim())?`${esc(x.unit)}${esc(x.amount)}`:`${esc(x.amount)}${esc(x.unit)}`}`).join("<br>"):"未登録"}</p>${r.steps?`<p><b>調理手順</b><br>${esc(r.steps)}</p>`:""}<p class="muted">出典：${esc([r.sourceType,r.sourceName,r.sourceDetail].filter(Boolean).join(" / ")||"未設定")}</p></div></details><div class="actions"><button class="small" data-edit="${esc(r.id)}">編集</button><button class="small" data-del="${esc(r.id)}">削除</button></div></article>`).join(""):'<div class="empty">レシピはまだ登録されていません。<br>「＋ レシピを登録」から登録しましょう。</div>';
 document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>openModal(db.recipes.find(r=>r.id===b.dataset.edit)));
