@@ -377,6 +377,12 @@
    <button class="btn primary" id="cloudLogin">ログインして同期を開始</button>
    <button class="btn secondary" id="cloudLogout">ログアウト</button>
   </div>
+  <div class="toolbar" style="margin-top:8px"><button class="small" type="button" id="sendPasswordReset">パスワードを忘れた場合（再設定メールを送る）</button></div>
+  <div id="passwordRecoveryPanel" class="hide panel" style="margin-top:12px">
+   <b>新しいパスワードを設定</b>
+   <div class="field" style="margin-top:8px"><label>新しいパスワード（6文字以上）</label><input id="newCloudPassword" type="password" autocomplete="new-password" minlength="6" placeholder="新しいパスワード"></div>
+   <button class="btn primary" type="button" id="saveNewPassword">パスワードを更新</button>
+  </div>
   <div class="muted">Project URLと家族グループIDは設定済みです。Publishable keyはブラウザに保存します。Secret keyやDBパスワードは入力しないでください。</div>
  </div>
 </div></section>
@@ -525,6 +531,30 @@ async function connectCloud(){
  $("cloudSettings").classList.add("hide");
  render();renderRecipes();renderShopping();
 }
+async function sendPasswordReset(){
+ const email=$("cloudEmail").value.trim();
+ const key=$("cloudKey").value.trim();
+ if(!email){alert("先にメールアドレスを入力してください。");return}
+ if(!key.startsWith("sb_publishable_")){alert("先にPublishable key（sb_publishable_で始まるキー）を入力してください。");return}
+ localStorage.setItem(CLOUD_KEY_STORAGE,key);supabaseClient=null;
+ const client=getSupabase();if(!client){alert("Supabaseに接続できません。通信環境を確認してください。");return}
+ const redirectTo=location.origin+location.pathname+"?reset-password=1";
+ const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo});
+ if(error){alert("再設定メールを送信できませんでした："+error.message);return}
+ alert("パスワード再設定メールを送信しました。メール内のリンクを開き、このアプリに戻って新しいパスワードを設定してください。");
+}
+async function saveRecoveredPassword(){
+ const password=$("newCloudPassword").value;
+ if(password.length<6){alert("パスワードは6文字以上で入力してください。");return}
+ const client=getSupabase();if(!client){alert("Publishable keyを設定してから、再設定メールのリンクを開き直してください。");return}
+ const {error}=await client.auth.updateUser({password});
+ if(error){alert("パスワードを更新できませんでした："+error.message);return}
+ $("newCloudPassword").value="";
+ $("passwordRecoveryPanel").classList.add("hide");
+ history.replaceState({},document.title,location.pathname);
+ alert("パスワードを更新しました。接続設定から新しいパスワードでログインしてください。");
+}
+
 async function restoreCloudSession(){
  const key=localStorage.getItem(CLOUD_KEY_STORAGE);if(!key)return;
  const client=getSupabase();if(!client)return;
@@ -1116,6 +1146,13 @@ $("proposalNext").onclick=()=>{proposalStart=add(proposalStart,7);renderProposal
 
 
 $("cloudToggle").onclick=()=>$("cloudSettings").classList.toggle("hide");
+$("sendPasswordReset").onclick=()=>sendPasswordReset().catch(err=>{console.error(err);alert("再設定メール送信エラー："+(err.message||err))});
+$("saveNewPassword").onclick=()=>saveRecoveredPassword().catch(err=>{console.error(err);alert("パスワード更新エラー："+(err.message||err))});
+if(new URLSearchParams(location.search).get("reset-password")==="1"){
+ $("cloudSettings").classList.remove("hide");
+ $("passwordRecoveryPanel").classList.remove("hide");
+ setCloudStatus("パスワード再設定リンクから戻りました。新しいパスワードを入力してください。");
+}
 $("cloudLogin").onclick=()=>connectCloud().catch(err=>{console.error(err);setCloudStatus("同期エラーが発生しました。");alert("同期エラー："+(err.message||err))});
 $("cloudLogout").onclick=async()=>{if(!supabaseClient){cloudReady=false;cloudUser=null;setCloudStatus("未接続：この端末内に保存されています。");return}await supabaseClient.auth.signOut();cloudReady=false;cloudUser=null;setCloudStatus("ログアウトしました。端末内のデータは残っています。")};
 $("cloudKey").value=localStorage.getItem(CLOUD_KEY_STORAGE)||"";
