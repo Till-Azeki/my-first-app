@@ -367,14 +367,21 @@
 <button class="tab" data-tab="balance"><span class="tab-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V11m5 9V5m5 15v-7m5 7V3M2.5 20.5h19"/></svg></span><span>バランス</span></button>
 <button class="tab" data-tab="account"><span class="tab-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></span><span>設定</span></button>
 </nav>
-<section id="accountView" class="hide"><div class="panel" id="cloudPanel"><div class="head"><div><h2>設定</h2><div class="muted">☁️ 家族共有（Supabase）</div></div><button class="small" id="cloudToggle">接続設定</button></div><div class="account-status"><b>現在の同期状況</b><div class="muted" id="cloudStatus">未接続：この端末内に保存されています。</div></div><div id="cloudSettings" class="hide">
+<section id="accountView" class="hide"><div class="panel" id="cloudPanel"><div class="head"><div><h2>設定</h2><div class="muted">☁️ 家族共有（Supabase）</div></div><button class="small" id="cloudToggle">接続設定</button></div><div class="account-status"><b>現在の同期状況</b><div class="muted" id="cloudStatus">未接続：この端末内に保存されています。</div></div>
+  <div id="familyPanel" class="panel hide" style="margin-top:12px">
+   <b>家族グループ「わが家」</b>
+   <div class="muted" id="familyStatus" style="margin:6px 0 10px">ログイン後に参加状況を確認します。</div>
+   <button class="btn secondary" type="button" id="createFamilyInvite">家族の招待コードを発行</button>
+   <div id="inviteCodeArea" class="hide" style="margin-top:10px"><div class="muted">有効期限7日・1回限りの招待コード</div><div style="display:flex;gap:8px;align-items:center"><b id="familyInviteCode" style="font-size:1.2rem;letter-spacing:2px"></b><button class="small" type="button" id="copyFamilyInvite">コピー</button></div></div>
+   <div id="joinFamilyArea" class="hide" style="margin-top:12px"><div class="field"><label>招待コード</label><input id="familyJoinCode" autocomplete="off" placeholder="家族から受け取ったコード"></div><button class="btn primary" type="button" id="joinFamily">家族グループに参加</button></div>
+  </div><div id="cloudSettings" class="hide">
   <div class="formgrid">
    <div class="field"><label>メールアドレス</label><input id="cloudEmail" type="email" autocomplete="username" placeholder="登録したメールアドレス"></div>
    <div class="field"><label>パスワード</label><input id="cloudPassword" type="password" autocomplete="current-password" placeholder="Supabaseのログインパスワード"></div>
-   <div class="field full"><label>Publishable key</label><input id="cloudKey" type="password" autocomplete="off" placeholder="sb_publishable_..."></div>
   </div>
   <div class="toolbar" style="margin-top:10px">
    <button class="btn primary" id="cloudLogin">ログインして同期を開始</button>
+   <button class="btn secondary" id="createAccount">新規アカウント登録</button>
    <button class="btn secondary" id="cloudLogout">ログアウト</button>
   </div>
   <div class="toolbar" style="margin-top:8px"><button class="small" type="button" id="sendPasswordReset">パスワードを忘れた場合（再設定メールを送る）</button></div>
@@ -383,7 +390,7 @@
    <div class="field" style="margin-top:8px"><label>新しいパスワード（6文字以上）</label><input id="newCloudPassword" type="password" autocomplete="new-password" minlength="6" placeholder="新しいパスワード"></div>
    <button class="btn primary" type="button" id="saveNewPassword">パスワードを更新</button>
   </div>
-  <div class="muted">Project URLと家族グループIDは設定済みです。Publishable keyはブラウザに保存します。Secret keyやDBパスワードは入力しないでください。</div>
+  <div class="muted">メールアドレスとパスワードでログインできます。新規登録後は、届いた確認メールのリンクを開いてください。新規登録後、家族から受け取った招待コードを入力すれば同じグループに参加できます。</div>
  </div>
 </div></section>
 <section id="calendarView">
@@ -468,13 +475,12 @@ const $=id=>document.getElementById(id),types=[["breakfast","朝食","朝"],["lu
 
 const SUPABASE_URL="https://vpnzyuqaknrredhytkvb.supabase.co";
 const HOUSEHOLD_ID="dd83d049-b5f8-40c1-917a-cb83e06a61b5";
-const CLOUD_KEY_STORAGE="wagayaMealPlanner_supabase_publishable_key";
+const SUPABASE_PUBLISHABLE_KEY="sb_publishable_ywwSdIolQwTntF5xxXkpuQ_Rva49Mz8";
 let supabaseClient=null, cloudUser=null, cloudReady=false, cloudLoading=false;
 function setCloudStatus(message){$("cloudStatus").textContent=message}
 function getSupabase(){
- const key=localStorage.getItem(CLOUD_KEY_STORAGE)||"";
- if(!key || !window.supabase?.createClient)return null;
- if(!supabaseClient)supabaseClient=window.supabase.createClient(SUPABASE_URL,key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+ if(!window.supabase?.createClient)return null;
+ if(!supabaseClient)supabaseClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
  return supabaseClient;
 }
 function save(){
@@ -496,18 +502,65 @@ async function syncCloud(){
  if(error)throw error;
  setCloudStatus("☁️ クラウドに保存済み（家族グループ：わが家）");
 }
+
+async function refreshFamilyPanel(){
+ const panel=$("familyPanel");
+ if(!cloudUser){panel.classList.add("hide");return false}
+ panel.classList.remove("hide");
+ $("inviteCodeArea").classList.add("hide");
+ const {data:member,error}=await getSupabase().from("household_members").select("user_id").eq("household_id",HOUSEHOLD_ID).eq("user_id",cloudUser.id).maybeSingle();
+ if(error){$("familyStatus").textContent="参加状況を確認できません。初回設定SQLを実行してください。";$("createFamilyInvite").disabled=true;return false}
+ if(member){
+  $("familyStatus").textContent="「わが家」に参加済みです。";
+  $("createFamilyInvite").disabled=false;
+  $("joinFamilyArea").classList.add("hide");
+  return true;
+ }
+ $("familyStatus").textContent="未参加です。招待コードを入力してください。";
+ $("createFamilyInvite").disabled=true;
+ $("joinFamilyArea").classList.remove("hide");
+ return false;
+}
+async function createFamilyInvite(){
+ if(!cloudUser){alert("先にログインしてください。");return}
+ const {data,error}=await getSupabase().rpc("create_household_invite",{p_household_id:HOUSEHOLD_ID});
+ if(error){alert("招待コードを発行できませんでした："+error.message);return}
+ const code=typeof data==="string"?data:(data?.code||data?.invite_code||"");
+ if(!code){alert("招待コードを取得できませんでした。");return}
+ $("familyInviteCode").textContent=code;
+ $("inviteCodeArea").classList.remove("hide");
+}
+async function joinFamily(){
+ const code=$("familyJoinCode").value.trim();
+ if(!code){alert("招待コードを入力してください。");return}
+ const {error}=await getSupabase().rpc("join_household_by_code",{p_code:code});
+ if(error){alert("参加できませんでした："+error.message);return}
+ const {data:row,error:readError}=await getSupabase().from("household_app_state").select("state").eq("household_id",HOUSEHOLD_ID).maybeSingle();
+ if(readError){alert("共有データを読み込めませんでした："+readError.message);return}
+ if(hasAppData(row?.state)){
+  const useCloud=confirm("「わが家」の共有データがあります。\\nOK：共有データをこの端末に読み込む\\nキャンセル：この端末のデータで共有データを上書きする");
+  if(useCloud){const s=row.state;cloudLoading=true;db={meals:s.meals||{},recipes:s.recipes||[],pantry:s.pantry||[],shopping:s.shopping||{},proposals:s.proposals||{}};localStorage.setItem(KEY,JSON.stringify(db));cloudLoading=false}
+ }
+ cloudReady=true;
+ await syncCloud();
+ $("familyJoinCode").value="";
+ await refreshFamilyPanel();
+ $("cloudSettings").classList.add("hide");
+ setCloudStatus("家族グループ「わが家」に参加し、同期を開始しました。");
+ render();renderRecipes();renderShopping();
+}
+
 async function connectCloud(){
- const key=$("cloudKey").value.trim();
  const email=$("cloudEmail").value.trim();
  const password=$("cloudPassword").value;
- if(!key.startsWith("sb_publishable_")){alert("Publishable key（sb_publishable_で始まるキー）を入力してください。");return}
  if(!email||!password){alert("メールアドレスとパスワードを入力してください。");return}
- localStorage.setItem(CLOUD_KEY_STORAGE,key);supabaseClient=null;
  const client=getSupabase();if(!client){alert("Supabaseライブラリを読み込めませんでした。通信環境を確認してください。");return}
  setCloudStatus("Supabaseにログインしています…");
  const {data,error}=await client.auth.signInWithPassword({email,password});
  if(error){setCloudStatus("ログインできませんでした。");alert("ログインエラー："+error.message);return}
  cloudUser=data.user;
+ const isMember=await refreshFamilyPanel();
+ if(!isMember){cloudReady=false;setCloudStatus("ログイン済み：家族グループへの参加が必要です。");alert("ログインできました。家族から招待コードを受け取り、ここで入力してください。");return}
  const {data:row,error:readError}=await client.from("household_app_state").select("state,updated_at").eq("household_id",HOUSEHOLD_ID).maybeSingle();
  if(readError){cloudReady=false;setCloudStatus("共有データを読み込めませんでした。");alert("共有データ読込エラー："+readError.message);return}
  const cloudState=row?.state;
@@ -533,20 +586,29 @@ async function connectCloud(){
 }
 async function sendPasswordReset(){
  const email=$("cloudEmail").value.trim();
- const key=$("cloudKey").value.trim();
- if(!email){alert("先にメールアドレスを入力してください。");return}
- if(!key.startsWith("sb_publishable_")){alert("先にPublishable key（sb_publishable_で始まるキー）を入力してください。");return}
- localStorage.setItem(CLOUD_KEY_STORAGE,key);supabaseClient=null;
+ if(!email){alert("先に登録したメールアドレスを入力してください。");return}
  const client=getSupabase();if(!client){alert("Supabaseに接続できません。通信環境を確認してください。");return}
  const redirectTo=location.origin+location.pathname+"?reset-password=1";
  const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo});
  if(error){alert("再設定メールを送信できませんでした："+error.message);return}
  alert("パスワード再設定メールを送信しました。メール内のリンクを開き、このアプリに戻って新しいパスワードを設定してください。");
 }
+async function createAccount(){
+ const email=$("cloudEmail").value.trim();
+ const password=$("cloudPassword").value;
+ if(!email||!password){alert("新規登録するメールアドレスとパスワードを入力してください。");return}
+ if(password.length<6){alert("パスワードは6文字以上で入力してください。");return}
+ const client=getSupabase();if(!client){alert("Supabaseに接続できません。通信環境を確認してください。");return}
+ const redirectTo=location.origin+location.pathname;
+ const {data,error}=await client.auth.signUp({email,password,options:{emailRedirectTo:redirectTo}});
+ if(error){alert("新規登録エラー："+error.message);return}
+ if(data.session){alert("アカウントを作成しました。確認メールのリンクを開いてログインし、家族から受け取った招待コードを入力してください。");}
+ else{alert("確認メールを送信しました。メール内のリンクを開いて登録を完了してください。登録完了後、この画面でログインし、家族から受け取った招待コードを入力してください。");}
+}
 async function saveRecoveredPassword(){
  const password=$("newCloudPassword").value;
  if(password.length<6){alert("パスワードは6文字以上で入力してください。");return}
- const client=getSupabase();if(!client){alert("Publishable keyを設定してから、再設定メールのリンクを開き直してください。");return}
+ const client=getSupabase();if(!client){alert("Supabaseに接続できません。通信環境を確認してください。");return}
  const {error}=await client.auth.updateUser({password});
  if(error){alert("パスワードを更新できませんでした："+error.message);return}
  $("newCloudPassword").value="";
@@ -556,11 +618,12 @@ async function saveRecoveredPassword(){
 }
 
 async function restoreCloudSession(){
- const key=localStorage.getItem(CLOUD_KEY_STORAGE);if(!key)return;
  const client=getSupabase();if(!client)return;
  const {data}=await client.auth.getSession();
  if(!data.session)return;
  cloudUser=data.session.user;
+ const isMember=await refreshFamilyPanel();
+ if(!isMember){cloudReady=false;setCloudStatus("ログイン済み：家族グループへの参加が必要です。");return}
  const {data:row,error}=await client.from("household_app_state").select("state").eq("household_id",HOUSEHOLD_ID).maybeSingle();
  if(error){setCloudStatus("クラウド再接続に失敗しました。接続設定から再ログインしてください。");return}
  if(hasAppData(row?.state)){
@@ -1146,6 +1209,11 @@ $("proposalNext").onclick=()=>{proposalStart=add(proposalStart,7);renderProposal
 
 
 $("cloudToggle").onclick=()=>$("cloudSettings").classList.toggle("hide");
+ $("createFamilyInvite").onclick=()=>createFamilyInvite().catch(err=>{console.error(err);alert("招待コード発行エラー："+(err.message||err))});
+ $("joinFamily").onclick=()=>joinFamily().catch(err=>{console.error(err);alert("参加エラー："+(err.message||err))});
+ $("copyFamilyInvite").onclick=async()=>{try{await navigator.clipboard.writeText($("familyInviteCode").textContent);alert("招待コードをコピーしました。")}catch(e){alert("コピーできませんでした。コードを長押ししてコピーしてください。")}};
+
+$("createAccount").onclick=()=>createAccount().catch(err=>{console.error(err);alert("新規登録エラー："+(err.message||err))});
 $("sendPasswordReset").onclick=()=>sendPasswordReset().catch(err=>{console.error(err);alert("再設定メール送信エラー："+(err.message||err))});
 $("saveNewPassword").onclick=()=>saveRecoveredPassword().catch(err=>{console.error(err);alert("パスワード更新エラー："+(err.message||err))});
 if(new URLSearchParams(location.search).get("reset-password")==="1"){
@@ -1154,8 +1222,7 @@ if(new URLSearchParams(location.search).get("reset-password")==="1"){
  setCloudStatus("パスワード再設定リンクから戻りました。新しいパスワードを入力してください。");
 }
 $("cloudLogin").onclick=()=>connectCloud().catch(err=>{console.error(err);setCloudStatus("同期エラーが発生しました。");alert("同期エラー："+(err.message||err))});
-$("cloudLogout").onclick=async()=>{if(!supabaseClient){cloudReady=false;cloudUser=null;setCloudStatus("未接続：この端末内に保存されています。");return}await supabaseClient.auth.signOut();cloudReady=false;cloudUser=null;setCloudStatus("ログアウトしました。端末内のデータは残っています。")};
-$("cloudKey").value=localStorage.getItem(CLOUD_KEY_STORAGE)||"";
+$("cloudLogout").onclick=async()=>{if(!supabaseClient){cloudReady=false;cloudUser=null;setCloudStatus("未接続：この端末内に保存されています。");return}await supabaseClient.auth.signOut();cloudReady=false;cloudUser=null;$("familyPanel").classList.add("hide");setCloudStatus("ログアウトしました。端末内のデータは残っています。")};
 restoreCloudSession().catch(err=>{console.error(err);setCloudStatus("クラウド再接続に失敗しました。接続設定から再ログインしてください。")});
 
 render();
