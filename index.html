@@ -355,7 +355,7 @@
 .fixed-period-nav .period{min-width:0;text-align:center;white-space:nowrap;font-size:16px}
 .shop-date-nav{grid-template-columns:36px minmax(0,1fr) 36px}
 @media(max-width:620px){.today-date-row{grid-template-columns:36px minmax(0,1fr) 36px auto;gap:5px}.today-date-row .today{font-size:16px}.fixed-period-nav{grid-template-columns:34px minmax(0,1fr) 34px;width:100%}.fixed-period-nav .period{font-size:13px}.editor-date-row{grid-template-columns:32px minmax(0,1fr) 32px}}
-</style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script></head><body><main class="app">
+.mode-switch{display:flex;gap:6px;margin:0 0 12px;background:#eef2ee;padding:4px;border-radius:11px;width:max-content;max-width:100%}.mode-switch button{border:0;background:transparent;border-radius:8px;padding:8px 15px;font-weight:700;color:var(--muted)}.mode-switch button.active{background:#fff;color:var(--green);box-shadow:0 1px 3px #0001}.baby-note{font-size:11px;color:#66766b;background:#f4f8f4;padding:8px 10px;border-radius:8px;margin:8px 0}.baby-only{display:none}.baby-mode .baby-only{display:flex}</style><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script></head><body><main class="app">
 <header><div class="logo">🍽</div><div><h1>わが家の献立ノート</h1><div class="sub">毎日の献立とレシピを、かんたん管理</div></div></header>
 
 
@@ -406,6 +406,7 @@
  </div>
 </div></section>
 <section id="calendarView">
+<div class="mode-switch" id="calendarModeSwitch"><button type="button" data-mode="normal" class="active">通常メニュー</button><button type="button" data-mode="baby">離乳食</button></div><div id="calendarBabyNote" class="baby-note" hidden>離乳食の献立を登録しています。通常メニューとは別に保存されます。</div>
 <div class="panel"><div class="head"><div><div class="muted">TODAY'S MENU</div><div class="today-date-row"><button class="day-nav" id="prevDay" aria-label="前の日">‹</button><div class="today" id="todayDate"></div><button class="day-nav" id="nextDay" aria-label="次の日">›</button><button class="today-jump" id="jumpToday">今日</button></div></div></div><div class="today-table-wrap"><table class="today-table" id="todayMeals"></table></div></div>
 <div class="panel"><div class="toolbar"><div class="fixed-period-nav"><button class="nav" id="prev">‹</button><span class="period" id="period"></span><button class="nav" id="next">›</button></div><div style="display:flex;align-items:center;gap:8px"><button class="btn secondary calendar-jump" id="calendarJump">今週</button><div class="switch"><button class="active" data-view="week">週間</button><button data-view="month">月間</button></div></div></div><div class="cal" id="calendar"></div></div>
 <div class="panel" id="mealEditorPanel"><div class="head editor-heading"><div><b class="section-title">献立を登録</b><div class="editor-date-row"><button class="day-nav" id="prevEditDay" aria-label="前の日">◀</button><span id="editTitle"></span><button class="day-nav" id="nextEditDay" aria-label="次の日">▶</button></div><div class="muted">料理の種類ごとにレシピを選択、または手入力できます。</div></div></div><div class="editgrid">
@@ -427,7 +428,7 @@
  </div>
  </div>
 </section></section>
-<section id="recipesView" class="hide"><div class="head"><div><h2>レシピ一覧</h2><div class="muted">料理名・材料・分量・調理手順を登録します。</div></div><button class="btn primary" id="newRecipe">＋ レシピを登録</button></div>
+<section id="recipesView" class="hide"><div class="mode-switch" id="recipeModeSwitch"><button type="button" data-mode="normal" class="active">通常レシピ</button><button type="button" data-mode="baby">離乳食レシピ</button></div><div id="recipeBabyNote" class="baby-note" hidden>離乳食レシピを登録・管理します。通常レシピとは別に保存されます。</div><div class="head"><div><h2>レシピ一覧</h2><div class="muted">料理名・材料・分量・調理手順を登録します。</div></div><button class="btn primary" id="newRecipe">＋ レシピを登録</button></div>
 <input id="recipeCameraInput" type="file" accept="image/*" capture="environment" class="hide">
 <input id="recipeFileInput" type="file" accept="image/*" class="hide">
 <div class="ocr-panel hide" id="ocrPanel"><b>画像からレシピを読み取る</b><div class="muted">撮影した写真、料理本の画像、Webサイト・レシピアプリのスクリーンショットに対応します。画像はこの端末のブラウザ内で読み取り、サーバーには送信しません。</div><img id="ocrImagePreview" class="ocr-preview" alt="選択したレシピ画像"><div class="ocr-actions"><button type="button" class="btn secondary" id="runOcr" disabled>画像を読み取る</button><button type="button" class="small" id="clearOcr">画像を選び直す</button></div><div id="ocrStatus" class="ocr-status">画像を選択してください。</div><textarea id="ocrRaw" class="ocr-raw" placeholder="読み取った文字がここに表示されます。必要に応じて修正できます。" style="display:none"></textarea><div class="ocr-actions"><button type="button" class="btn primary" id="useOcrText" style="display:none">読み取った内容をレシピ登録画面へ反映</button></div></div>
@@ -437,7 +438,7 @@
  <div class="panel">
   <div class="toolbar shop-toolbar"><div class="shop-date-nav"><button class="nav" id="shopPrev" aria-label="前の期間">‹</button><span class="period" id="shopPeriod"></span><button class="nav" id="shopNext" aria-label="次の期間">›</button></div><div class="shop-actions"><button class="btn secondary" id="toggleShopRange">集計期間を変更</button><button class="btn primary" id="rebuildShop">献立から再集計</button></div></div>
   <div id="shopRangeEditor" class="shop-range-editor hide"><label>開始日 <input id="shopStartDate" type="date" class="fieldinput"></label><label>終了日 <input id="shopEndDate" type="date" class="fieldinput"></label><button class="btn primary" id="applyShopRange">この期間で表示</button></div>
-  <div class="muted" id="shopHint">指定した開始日から終了日までの献立に登録されたレシピ材料を集計します。</div>
+  <div class="muted" id="shopHint">指定期間の通常メニューと離乳食の両方から食材を集計します。同じ食材は数量を合算します。</div>
   <div class="toolbar" style="margin-top:12px;justify-content:flex-start"><label for="shopPeople"><b>買い物人数（大人）</b></label><input id="shopPeople" class="fieldinput" type="number" min="1" max="30" step="1" value="2" style="width:90px"><span class="muted">人分（この週の朝・昼・夕すべてに適用）</span></div>
  </div>
  <div class="panel pantry-panel">
@@ -469,9 +470,9 @@
 <div class="field"><label>料理区分</label><select id="category"><option>主菜</option><option>主食</option><option>副菜</option><option>汁物</option></select></div>
 <div class="field"><label>料理ジャンル</label><select id="cuisine"><option>和食</option><option>洋食</option><option>中華</option><option>その他</option></select></div>
 <div class="field"><label>調理方法</label><select id="method"><option>焼く</option><option>煮る</option><option>蒸す</option><option>揚げる</option><option>炒める</option><option>和える</option><option>その他</option></select></div>
-<div class="field"><label>レシピの基準人数（大人）</label><input id="servings" type="number" min="1" max="30" step="1" value="2" required></div>
+<div class="field"><label id="servingsLabel">レシピの基準人数（大人）</label><input id="servings" type="number" min="1" max="30" step="1" value="2" required></div>
 <div class="field"><label>調理時間（分）</label><input id="time" type="number" min="0" placeholder="20"></div>
-<div class="field full"><label>主な食材分類（カンマ区切り）</label><input id="food" placeholder="肉, 野菜, 卵"></div></div>
+<div class="field full"><label>主な食材分類（カンマ区切り）</label><input id="food" placeholder="肉, 野菜, 卵"></div><div class="field full baby-only"><label>対象月齢・段階</label><input id="babyStage" placeholder="例：生後7〜8か月頃／中期"></div><div class="field full baby-only"><label>食材の固さ・形状</label><input id="babyTexture" placeholder="例：舌でつぶせる固さ／粗つぶし"></div><div class="field full baby-only"><label>アレルギー・注意事項</label><textarea id="babyAllergy" placeholder="使用食材や初めて食べる食材などの注意事項"></textarea></div></div>
 <div class="toolbar" style="margin-top:15px"><b>材料・分量</b><button type="button" class="small" id="addIngredient">＋ 材料を追加</button></div><div id="ingredients"></div>
 <div class="field" style="margin-top:12px"><label>調理手順</label><textarea id="steps" placeholder="1. 下準備をする&#10;2. フライパンで焼く"></textarea></div>
 <h3 style="font-size:13px;color:var(--green)">出典情報（任意）</h3><div class="formgrid">
@@ -481,8 +482,8 @@
 <div class="field"><label>URL</label><input id="sourceUrl" type="url" placeholder="https://..."></div></div>
 <div class="modalactions"><button type="button" class="btn secondary" id="cancel">キャンセル</button><button type="submit" class="btn primary">保存</button></div></form></div></div>
 <script>
-const KEY="wagayaMealPlanner_v2",today=new Date();today.setHours(0,0,0,0);let selected=new Date(today),view="week",editing=null;
-let db=(()=>{try{let current=JSON.parse(localStorage.getItem(KEY)||"null");if(current)return{meals:current.meals||{},recipes:current.recipes||[],pantry:current.pantry||["醤油","塩","砂糖","料理酒","みりん","サラダ油"],shopping:current.shopping||{},proposals:current.proposals||{}};let old=JSON.parse(localStorage.getItem("wagayaMealPlanner_v1")||"{}");return{meals:old,recipes:[],pantry:["醤油","塩","砂糖","料理酒","みりん","サラダ油"],shopping:{},proposals:{}}}catch(e){return{meals:{},recipes:[],pantry:["醤油","塩","砂糖","料理酒","みりん","サラダ油"],shopping:{},proposals:{}}}})();
+const KEY="wagayaMealPlanner_v2",today=new Date();today.setHours(0,0,0,0);let selected=new Date(today),view="week",editing=null,currentMode="normal";
+let db=(()=>{try{let current=JSON.parse(localStorage.getItem(KEY)||"null");if(current)return{meals:current.meals||{},recipes:current.recipes||[],pantry:current.pantry||["醤油","塩","砂糖","料理酒","みりん","サラダ油"],shopping:current.shopping||{},proposals:current.proposals||{},babyMeals:current.babyMeals||{},babyRecipes:current.babyRecipes||[]};let old=JSON.parse(localStorage.getItem("wagayaMealPlanner_v1")||"{}");return{meals:old,recipes:[],pantry:["醤油","塩","砂糖","料理酒","みりん","サラダ油"],shopping:{},proposals:{},babyMeals:{},babyRecipes:[]}}catch(e){return{meals:{},recipes:[],babyMeals:{},babyRecipes:[],pantry:["醤油","塩","砂糖","料理酒","みりん","サラダ油"],shopping:{},proposals:{}}}})();
 const $=id=>document.getElementById(id),types=[["breakfast","朝食","朝"],["lunch","昼食","昼"],["dinner","夕食","夕"]],dishCategories=["主食","主菜","副菜","汁物"];
 
 const SUPABASE_URL="https://vpnzyuqaknrredhytkvb.supabase.co";
@@ -501,7 +502,7 @@ function save(){
 }
 function hasAppData(state){
  return !!(state && typeof state==="object" && (
-  Object.keys(state.meals||{}).length || (state.recipes||[]).length ||
+  Object.keys(state.meals||{}).length || (state.recipes||[]).length || Object.keys(state.babyMeals||{}).length || (state.babyRecipes||[]).length ||
   Object.keys(state.shopping||{}).length || (state.proposals && Object.keys(state.proposals).length) ||
   (state.pantry||[]).length
  ));
@@ -566,7 +567,7 @@ async function refreshAccountInfo(loadCloud=false){
   if(hasAppData(row?.state)){
    if(confirm("クラウド上の最新データをこの端末に読み込みますか？\n端末内の未同期変更がある場合は上書きされます。")){
     const st=row.state;cloudLoading=true;
-    db={meals:st.meals||{},recipes:st.recipes||[],pantry:st.pantry||[],shopping:st.shopping||{},proposals:st.proposals||{}};
+    db={meals:st.meals||{},recipes:st.recipes||[],pantry:st.pantry||[],shopping:st.shopping||{},proposals:st.proposals||{},babyMeals:st.babyMeals||{},babyRecipes:st.babyRecipes||[]};
     localStorage.setItem(KEY,JSON.stringify(db));cloudLoading=false;
     render();renderProposal();renderRecipes();renderShopping();renderBalanceIfVisible();
    }
@@ -594,7 +595,7 @@ async function joinFamily(){
  if(readError){alert("共有データを読み込めませんでした："+readError.message);return}
  if(hasAppData(row?.state)){
   const useCloud=confirm("「わが家」の共有データがあります。\\nOK：共有データをこの端末に読み込む\\nキャンセル：この端末のデータで共有データを上書きする");
-  if(useCloud){const s=row.state;cloudLoading=true;db={meals:s.meals||{},recipes:s.recipes||[],pantry:s.pantry||[],shopping:s.shopping||{},proposals:s.proposals||{}};localStorage.setItem(KEY,JSON.stringify(db));cloudLoading=false}
+  if(useCloud){const s=row.state;cloudLoading=true;db={meals:s.meals||{},recipes:s.recipes||[],pantry:s.pantry||[],shopping:s.shopping||{},proposals:s.proposals||{},babyMeals:s.babyMeals||{},babyRecipes:s.babyRecipes||[]};localStorage.setItem(KEY,JSON.stringify(db));cloudLoading=false}
  }
  cloudReady=true;
  await syncCloud();
@@ -685,7 +686,7 @@ async function restoreCloudSession(){
  if(error){setCloudStatus("クラウド再接続に失敗しました。接続設定から再ログインしてください。");return}
  if(hasAppData(row?.state)){
   cloudLoading=true;const s=row.state;
-  db={meals:s.meals||{},recipes:s.recipes||[],pantry:s.pantry||[],shopping:s.shopping||{},proposals:s.proposals||{}};
+  db={meals:s.meals||{},recipes:s.recipes||[],pantry:s.pantry||[],shopping:s.shopping||{},proposals:s.proposals||{},babyMeals:s.babyMeals||{},babyRecipes:s.babyRecipes||[]};
   localStorage.setItem(KEY,JSON.stringify(db));cloudLoading=false;
  }
  cloudReady=true;setCloudStatus("☁️ 家族グループ「わが家」と同期中");
@@ -705,11 +706,13 @@ function fmt(d,o){return new Intl.DateTimeFormat("ja-JP",o).format(d)}
 function fmtShortWeekday(d){return fmt(d,{month:"numeric",day:"numeric"})+`(${"日月火水木金土"[d.getDay()]})`}
 function fmtRangeWeekday(a,b){return `${fmtShortWeekday(a)} ～ ${fmtShortWeekday(b)}`}
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function day(d){return db.meals[k(d)]||{breakfast:"",lunch:"",dinner:""}}
+function activeMeals(){return currentMode==="baby"?db.babyMeals:db.meals}
+function activeRecipes(){return currentMode==="baby"?db.babyRecipes:db.recipes}
+function day(d,mode=currentMode){const source=mode==="baby"?db.babyMeals:db.meals;return source[k(d)]||{breakfast:"",lunch:"",dinner:""}}
 function mealItems(data,id){
  const names=String(data?.[id]||"").split("\n").map(x=>x.trim()).filter(Boolean);
  const cats=Array.isArray(data?.[id+"Categories"])?data[id+"Categories"]:[];
- return names.map((name,i)=>({name,category:dishCategories.includes(cats[i])?cats[i]:(db.recipes.find(r=>r.name===name)?.category||"副菜")}));
+ return names.map((name,i)=>({name,category:dishCategories.includes(cats[i])?cats[i]:((currentMode==="baby"?db.babyRecipes:db.recipes).find(r=>r.name===name)?.category||"副菜")}));
 }
 function categoryOptions(selected="副菜"){return dishCategories.map(c=>`<option value="${c}" ${c===selected?"selected":""}>${c}</option>`).join("")}
 function renderTodayMenu(){
@@ -777,7 +780,7 @@ function render(){
  $("editTitle").textContent=fmt(selected,{year:"numeric",month:"long",day:"numeric",weekday:"short"});
  renderMealEditors();
 }
-function mealRecipeOptions(category){const list=db.recipes.filter(r=>r.category===category);return '<option value="">レシピを選択</option>'+list.map(r=>`<option value="${esc(r.id)}">${esc(r.name)}</option>`).join("")}
+function mealRecipeOptions(category){const list=activeRecipes().filter(r=>r.category===category);return '<option value="">レシピを選択</option>'+list.map(r=>`<option value="${esc(r.id)}">${esc(r.name)}</option>`).join("")}
 function appendEditorDish(group,name){if(!name)return;const list=group.querySelector(".category-selected-list"),row=document.createElement("div");row.className="category-selected-item";row.innerHTML=`<span>${esc(name)}</span><button type="button" aria-label="削除">×</button>`;row.querySelector("button").onclick=()=>row.remove();list.append(row)}
 function refreshPickers(){if(!$("mealEditorPanel").classList.contains("hide"))renderMealEditors()}
 function renderMealEditors(){
@@ -785,17 +788,19 @@ function renderMealEditors(){
   const root=$("entries-"+id),items=mealItems(day(selected),id);root.innerHTML="";
   dishCategories.forEach(cat=>{
    const group=document.createElement("div");group.className="category-editor";
-   group.innerHTML=`<b>${cat}</b><div class="category-selected-list"></div><select class="category-recipe-select"><option value="">${cat}のレシピを選択</option>${db.recipes.filter(r=>r.category===cat).map(r=>`<option value="${esc(r.id)}">${esc(r.name)}</option>`).join("")}</select><div class="manual-entry"><input type="text" class="manual-dish-name" placeholder="${cat}を手入力"><button type="button" class="small add-manual">追加</button></div>`;
+   group.innerHTML=`<b>${cat}</b><div class="category-selected-list"></div><select class="category-recipe-select"><option value="">${cat}のレシピを選択</option>${activeRecipes().filter(r=>r.category===cat).map(r=>`<option value="${esc(r.id)}">${esc(r.name)}</option>`).join("")}</select><div class="manual-entry"><input type="text" class="manual-dish-name" placeholder="${cat}を手入力"><button type="button" class="small add-manual">追加</button></div>`;
    const list=group.querySelector(".category-selected-list");
    items.filter(x=>x.category===cat).forEach(x=>appendEditorDish(group,x.name));
-   group.querySelector(".category-recipe-select").onchange=e=>{const recipe=db.recipes.find(r=>r.id===e.target.value);if(recipe)appendEditorDish(group,recipe.name);e.target.value=""};
+   group.querySelector(".category-recipe-select").onchange=e=>{const recipe=activeRecipes().find(r=>r.id===e.target.value);if(recipe)appendEditorDish(group,recipe.name);e.target.value=""};
    const input=group.querySelector(".manual-dish-name");group.querySelector(".add-manual").onclick=()=>{appendEditorDish(group,input.value.trim());input.value=""};
    input.addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();group.querySelector(".add-manual").click()}});
    root.append(group);
   });
  });
 }
-function changeTab(tab){["calendar","recipes","shopping","balance","account"].forEach(name=>$(name+"View").classList.toggle("hide",tab!==name));document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));if(tab==="recipes")renderRecipes();if(tab==="shopping")renderShopping();if(tab==="balance"){balanceStart=new Date(start(selected));renderBalance()} }
+function setMode(mode){currentMode=mode;document.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('active',b.dataset.mode===mode));$('calendarBabyNote').hidden=mode!=='baby';$('recipeBabyNote').hidden=mode!=='baby';$('proposalView').hidden=mode==='baby';if(mode==='baby'&&!$('balanceView').classList.contains('hide'))$('balanceView').classList.add('hide');if(!$('calendarView').classList.contains('hide'))render();if(!$('recipesView').classList.contains('hide'))renderRecipes();}
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
+function changeTab(tab){if(tab==="balance"&&currentMode==="baby"){alert("献立バランス評価は通常メニューを対象としています。");return}["calendar","recipes","shopping","balance","account"].forEach(name=>$(name+"View").classList.toggle("hide",tab!==name));document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===tab));if(tab==="recipes")renderRecipes();if(tab==="shopping")renderShopping();if(tab==="balance"){balanceStart=new Date(start(selected));renderBalance()} }
 document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>changeTab(b.dataset.tab));
 document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{view=b.dataset.view;document.querySelectorAll("[data-view]").forEach(x=>x.classList.toggle("active",x===b));render()});
 $("prev").onclick=()=>{selected=view==="week"?add(selected,-7):new Date(selected.getFullYear(),selected.getMonth()-1,1);render()};
@@ -807,8 +812,8 @@ $("nextEditDay").onclick=()=>{selected=add(selected,1);render()};
 $("jumpToday").onclick=()=>{selected=new Date(today);render()};
 $("calendarJump").onclick=()=>{selected=new Date(today);render()};
 
-$("saveMeals").onclick=()=>{let d={};types.forEach(([id])=>{const root=$("entries-"+id),rows=[];root.querySelectorAll(".category-editor").forEach(group=>{const category=group.querySelector("b").textContent;group.querySelectorAll(".category-selected-item span").forEach(span=>rows.push({name:span.textContent.trim(),category}))});d[id]=rows.map(x=>x.name).join("\n");d[id+"Categories"]=rows.map(x=>x.category)});if(types.some(([id])=>d[id]))db.meals[k(selected)]=d;else delete db.meals[k(selected)];save();render();updateBalanceAfterMealChange();$("status").textContent="保存しました ✓"};
-$("deleteMeals").onclick=()=>{if(confirm("この日の献立を削除しますか？")){delete db.meals[k(selected)];save();render();updateBalanceAfterMealChange()}};
+$("saveMeals").onclick=()=>{let d={};types.forEach(([id])=>{const root=$("entries-"+id),rows=[];root.querySelectorAll(".category-editor").forEach(group=>{const category=group.querySelector("b").textContent;group.querySelectorAll(".category-selected-item span").forEach(span=>rows.push({name:span.textContent.trim(),category}))});d[id]=rows.map(x=>x.name).join("\n");d[id+"Categories"]=rows.map(x=>x.category)});const target=activeMeals();if(types.some(([id])=>d[id]))target[k(selected)]=d;else delete target[k(selected)];save();render();if(currentMode==="normal")updateBalanceAfterMealChange();$("status").textContent="保存しました ✓"};
+$("deleteMeals").onclick=()=>{if(confirm("この日の献立を削除しますか？")){delete activeMeals()[k(selected)];save();render();if(currentMode==="normal")updateBalanceAfterMealChange()}};
 
 
 // Step 7: 写真・画像ファイルからレシピを読み取る（端末内OCR）
@@ -957,13 +962,13 @@ $("useOcrText").onclick=()=>{const raw=$("ocrRaw").value.trim();if(!raw){alert("
 // レシピ登録・編集
 function ingredientRow(v={name:"",amount:"",unit:""}){let row=document.createElement("div");row.className="ingredient";row.innerHTML=`<input placeholder="材料名" value="${esc(v.name)}"><input placeholder="分量" value="${esc(v.amount)}"><input placeholder="単位" value="${esc(v.unit)}"><button type="button" class="danger">×</button>`;row.querySelector("button").onclick=()=>row.remove();$("ingredients").append(row)}
 let closeModalOriginalHint=null;
-function openModal(r=null){editing=r?.id||null;if(closeModalOriginalHint){closeModalOriginalHint.remove();closeModalOriginalHint=null;}$("recipeForm").reset();$("ingredients").innerHTML="";$("modalTitle").textContent=r?"レシピを編集":"レシピを登録";if(r){$("name").value=r.name;$("servings").value=r.servings||2;$("category").value=r.category;$("cuisine").value=r.cuisine;$("method").value=r.method;$("time").value=r.time||"";$("food").value=r.food||"";$("steps").value=r.steps||"";$("sourceType").value=r.sourceType||"オリジナル";$("sourceName").value=r.sourceName||"";$("sourceDetail").value=r.sourceDetail||"";$("sourceUrl").value=r.sourceUrl||"";(r.ingredients||[]).forEach(ingredientRow)}else{$("servings").value=2;ingredientRow()}$("modalbg").classList.add("show")}
-function closeModal(){$("modalbg").classList.remove("show");editing=null}
+function openModal(r=null){editing=r?.id||null;if(closeModalOriginalHint){closeModalOriginalHint.remove();closeModalOriginalHint=null;}$("recipeForm").reset();$("ingredients").innerHTML="";$("modalTitle").textContent=r?"レシピを編集":"レシピを登録";if(r){$("name").value=r.name;$("servings").value=r.servings||2;$("category").value=r.category;$("cuisine").value=r.cuisine;$("method").value=r.method;$("time").value=r.time||"";$("food").value=r.food||"";$("steps").value=r.steps||"";$("sourceType").value=r.sourceType||"オリジナル";$("sourceName").value=r.sourceName||"";$("sourceDetail").value=r.sourceDetail||"";$("sourceUrl").value=r.sourceUrl||"";$("babyStage").value=r.babyStage||"";$("babyTexture").value=r.babyTexture||"";$("babyAllergy").value=r.babyAllergy||"";(r.ingredients||[]).forEach(ingredientRow)}else{$("servings").value=currentMode==="baby"?1:2;$("babyStage").value="";$("babyTexture").value="";$("babyAllergy").value="";ingredientRow()}$("modalbg").classList.toggle("baby-mode",currentMode==="baby");$("servingsLabel").textContent=currentMode==="baby"?"出来上がり量（食分）":"レシピの基準人数（大人）";$("modalbg").classList.add("show")}
+function closeModal(){$("modalbg").classList.remove("show","baby-mode");editing=null}
 $("close").onclick=closeModal;$("cancel").onclick=closeModal;$("addIngredient").onclick=()=>ingredientRow();$("modalbg").onclick=e=>{if(e.target===$("modalbg"))closeModal()};
-$("recipeForm").onsubmit=e=>{e.preventDefault();let ingredients=[...$("ingredients").children].map(row=>{let a=row.querySelectorAll("input");return{name:a[0].value.trim(),amount:a[1].value.trim(),unit:a[2].value.trim()}}).filter(x=>x.name);let r={id:editing||"r"+Date.now()+Math.random().toString(36).slice(2,6),name:$("name").value.trim(),servings:Math.max(1,Math.min(30,parseInt($("servings").value,10)||2)),category:$("category").value,cuisine:$("cuisine").value,method:$("method").value,time:$("time").value,food:$("food").value,ingredients,steps:$("steps").value,sourceType:$("sourceType").value,sourceName:$("sourceName").value,sourceDetail:$("sourceDetail").value,sourceUrl:$("sourceUrl").value};if(editing){let i=db.recipes.findIndex(x=>x.id===editing);if(i>=0)db.recipes[i]=r}else db.recipes.unshift(r);save();closeModal();renderRecipes();refreshPickers();renderBalanceIfVisible() };
-function renderRecipes(){let q=$("search").value.toLowerCase().trim(),f=$("filter").value,rs=db.recipes.filter(r=>(!f||r.category===f)&&(!q||[r.name,r.food,r.cuisine,r.method,...(Array.isArray(r.ingredients)?r.ingredients:[]).map(x=>x.name)].join(" ").toLowerCase().includes(q)));$("recipeList").innerHTML=rs.length?rs.map(r=>`<article class="recipe"><details class="recipe-detail"><summary><h3>${esc(r.name)}</h3><div class="chips"><span class="chip">${esc(r.category)}</span><span class="chip">${esc(r.cuisine)}</span><span class="chip">${esc(r.method)}</span><span class="chip">大人${esc(r.servings||2)}人分</span>${r.time?`<span class="chip">${esc(r.time)}分</span>`:""}</div><span class="recipe-expand-hint">タップして詳細を表示 ▾</span></summary><div class="recipe-extra"><p>主な食材：${esc(r.food||"未設定")}</p><p><b>材料</b><br>${(r.ingredients||[]).length?(r.ingredients||[]).map(x=>`${esc(x.name)} ${["大さじ","小さじ"].includes(String(x.unit||"").trim())?`${esc(x.unit)}${esc(x.amount)}`:`${esc(x.amount)}${esc(x.unit)}`}`).join("<br>"):"未登録"}</p>${r.steps?`<p><b>調理手順</b><br>${esc(r.steps)}</p>`:""}<p class="muted">出典：${esc([r.sourceType,r.sourceName,r.sourceDetail].filter(Boolean).join(" / ")||"未設定")}</p></div></details><div class="actions"><button class="small" data-edit="${esc(r.id)}">編集</button><button class="small" data-del="${esc(r.id)}">削除</button></div></article>`).join(""):'<div class="empty">レシピはまだ登録されていません。<br>「＋ レシピを登録」から登録しましょう。</div>';
-document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>openModal(db.recipes.find(r=>r.id===b.dataset.edit)));
-document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{let r=db.recipes.find(x=>x.id===b.dataset.del);if(confirm("「"+r.name+"」を削除しますか？")){db.recipes=db.recipes.filter(x=>x.id!==r.id);save();renderRecipes();refreshPickers()}});}
+$("recipeForm").onsubmit=e=>{e.preventDefault();let ingredients=[...$("ingredients").children].map(row=>{let a=row.querySelectorAll("input");return{name:a[0].value.trim(),amount:a[1].value.trim(),unit:a[2].value.trim()}}).filter(x=>x.name);let r={id:editing||"r"+Date.now()+Math.random().toString(36).slice(2,6),name:$("name").value.trim(),servings:Math.max(1,Math.min(30,parseInt($("servings").value,10)||2)),category:$("category").value,cuisine:$("cuisine").value,method:$("method").value,time:$("time").value,food:$("food").value,ingredients,steps:$("steps").value,sourceType:$("sourceType").value,sourceName:$("sourceName").value,sourceDetail:$("sourceDetail").value,sourceUrl:$("sourceUrl").value,babyStage:$("babyStage").value,babyTexture:$("babyTexture").value,babyAllergy:$("babyAllergy").value};if(editing){let i=activeRecipes().findIndex(x=>x.id===editing);if(i>=0)activeRecipes()[i]=r}else activeRecipes().unshift(r);save();closeModal();renderRecipes();refreshPickers();(currentMode==="normal"&&renderBalanceIfVisible()) };
+function renderRecipes(){let q=$("search").value.toLowerCase().trim(),f=$("filter").value,rs=activeRecipes().filter(r=>(!f||r.category===f)&&(!q||[r.name,r.food,r.cuisine,r.method,...(Array.isArray(r.ingredients)?r.ingredients:[]).map(x=>x.name)].join(" ").toLowerCase().includes(q)));$("recipeList").innerHTML=rs.length?rs.map(r=>`<article class="recipe"><details class="recipe-detail"><summary><h3>${esc(r.name)}</h3><div class="chips"><span class="chip">${esc(r.category)}</span><span class="chip">${esc(r.cuisine)}</span><span class="chip">${esc(r.method)}</span><span class="chip">${currentMode==="baby"?"約"+esc(r.servings||2)+"回分":"大人"+esc(r.servings||2)+"人分"}</span>${r.time?`<span class="chip">${esc(r.time)}分</span>`:""}${currentMode==="baby"&&r.babyStage?`<span class="chip">${esc(r.babyStage)}</span>`:""}</div><span class="recipe-expand-hint">タップして詳細を表示 ▾</span></summary><div class="recipe-extra"><p>主な食材：${esc(r.food||"未設定")}</p><p><b>材料</b><br>${(r.ingredients||[]).length?(r.ingredients||[]).map(x=>`${esc(x.name)} ${["大さじ","小さじ"].includes(String(x.unit||"").trim())?`${esc(x.unit)}${esc(x.amount)}`:`${esc(x.amount)}${esc(x.unit)}`}`).join("<br>"):"未登録"}</p>${currentMode==="baby"&&r.babyTexture?`<p><b>固さ・形状</b><br>${esc(r.babyTexture)}</p>`:""}${currentMode==="baby"&&r.babyAllergy?`<p><b>注意事項</b><br>${esc(r.babyAllergy)}</p>`:""}${r.steps?`<p><b>調理手順</b><br>${esc(r.steps)}</p>`:""}<p class="muted">出典：${esc([r.sourceType,r.sourceName,r.sourceDetail].filter(Boolean).join(" / ")||"未設定")}</p></div></details><div class="actions"><button class="small" data-edit="${esc(r.id)}">編集</button><button class="small" data-del="${esc(r.id)}">削除</button></div></article>`).join(""):'<div class="empty">レシピはまだ登録されていません。<br>「＋ レシピを登録」から登録しましょう。</div>';
+document.querySelectorAll("[data-edit]").forEach(b=>b.onclick=()=>openModal(activeRecipes().find(r=>r.id===b.dataset.edit)));
+document.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{let r=activeRecipes().find(x=>x.id===b.dataset.del);if(confirm("「"+r.name+"」を削除しますか？")){const list=activeRecipes(),idx=list.findIndex(x=>x.id===r.id);if(idx>=0)list.splice(idx,1);save();renderRecipes();refreshPickers()}});}
 
 $("search").oninput=renderRecipes;$("filter").onchange=renderRecipes;
 
@@ -989,12 +994,14 @@ function foodCat(n){if(/鶏|豚|牛|肉|ベーコン|ハム/.test(n))return"肉�
 function generateItems(){
  let aggregated = {};
  for (let i = 0; i < shopDays(); i++) {
-  const mealData = day(add(shopStart, i));
+  for(const mode of ["normal","baby"]){
+  const mealData = day(add(shopStart, i),mode);
+  const recipeList = mode==="baby"?db.babyRecipes:db.recipes;
   types.forEach(([mealId]) => {
    const dishes = (mealData[mealId] || "").split("\n").map(v => v.trim()).filter(Boolean);
    dishes.forEach(dish => {
     const normalizeDish = value => String(value || "").replace(/[\s　]+/g, "").trim();
-    const recipe = db.recipes.find(item => normalizeDish(item.name) === normalizeDish(dish));
+    const recipe = recipeList.find(item => normalizeDish(item.name) === normalizeDish(dish));
     if (!recipe) return;
     (recipe.ingredients || []).forEach(ingredient => {
      const name = (ingredient.name || "").trim();
@@ -1002,7 +1009,7 @@ function generateItems(){
      if (!name || !parsed || isPantry(name)) return;
      const people = Math.max(1, Number(shopData().people) || 2);
      const basePeople = Math.max(1, Number(recipe.servings) || 2);
-     const quantity = parsed.quantity * people / basePeople, unit = parsed.unit;
+     const quantity = parsed.quantity * (mode==="baby"?1:people) / basePeople, unit = parsed.unit;
      const key = name + "|" + unit;
      if (!aggregated[key]) aggregated[key] = {id:key, name, qty:0, unit, category:foodCat(name), dishes:[], checked:false, manual:false};
      aggregated[key].qty += quantity;
@@ -1010,6 +1017,7 @@ function generateItems(){
     });
    });
   });
+  }
  }
  return Object.values(aggregated).map(item => ({...item, qty:String(Number(item.qty.toFixed(3)))}));
 }
@@ -1036,7 +1044,7 @@ $("rebuildShop").onclick=()=>{
  rebuildShop();
  const count=(shopData().items||[]).filter(x=>!x.manual).length;
  $("shopHint").textContent=count
-  ? `指定期間の献立から ${count} 種類の食材を集計しました。大人${Math.max(1,Number(shopData().people)||2)}人分として集計しました。購入チェックは可能な範囲で引き継いでいます。`
+  ? `通常メニューと離乳食から ${count} 種類の食材を集計しました。通常メニューは大人${Math.max(1,Number(shopData().people)||2)}人分、離乳食は登録レシピの分量で集計しています。購入チェックは可能な範囲で引き継いでいます。`
   : "集計対象の材料が見つかりませんでした。指定期間の献立に、レシピ管理に登録した料理名を追加し、材料の数量・単位を確認してください。";
 };
 $("saveShop").onclick=()=>{$("shopHint").textContent="この週のリストを保存しました。";save()};
