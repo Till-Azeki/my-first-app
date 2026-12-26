@@ -369,8 +369,20 @@
 </nav>
 <section id="accountView" class="hide"><div class="panel" id="cloudPanel"><div class="head"><div><h2>設定</h2><div class="muted">☁️ 家族共有（Supabase）</div></div><button class="small" id="cloudToggle">接続設定</button></div><div class="account-status"><b>現在の同期状況</b><div class="muted" id="cloudStatus">未接続：この端末内に保存されています。</div></div>
   <div id="familyPanel" class="panel hide" style="margin-top:12px">
-   <b>家族グループ「わが家」</b>
+   <b>アカウント・家族グループ管理</b>
    <div class="muted" id="familyStatus" style="margin:6px 0 10px">ログイン後に参加状況を確認します。</div>
+   <div id="accountInfo" class="panel" style="margin:10px 0;padding:12px">
+    <b>ログインアカウント</b>
+    <div class="muted" id="currentAccountEmail" style="margin-top:6px">未ログイン</div>
+    <div class="toolbar" style="margin-top:10px;gap:8px">
+     <button class="btn secondary" type="button" id="refreshAccount">情報を更新</button>
+     <button class="btn danger" type="button" id="cloudLogout">ログアウト</button>
+    </div>
+   </div>
+   <div id="familyMembersBox" class="panel" style="margin:10px 0;padding:12px">
+    <b>家族グループ「わが家」</b>
+    <div class="muted" id="familyMembersList" style="margin-top:6px">ログイン後に参加メンバーを表示します。</div>
+   </div>
    <button class="btn secondary" type="button" id="createFamilyInvite">家族の招待コードを発行</button>
    <div id="inviteCodeArea" class="hide" style="margin-top:10px"><div class="muted">有効期限7日・1回限りの招待コード</div><div style="display:flex;gap:8px;align-items:center"><b id="familyInviteCode" style="font-size:1.2rem;letter-spacing:2px"></b><button class="small" type="button" id="copyFamilyInvite">コピー</button></div></div>
    <div id="joinFamilyArea" class="hide" style="margin-top:12px"><div class="field"><label>招待コード</label><input id="familyJoinCode" autocomplete="off" placeholder="家族から受け取ったコード"></div><button class="btn primary" type="button" id="joinFamily">家族グループに参加</button></div>
@@ -382,7 +394,7 @@
   <div class="toolbar" style="margin-top:10px">
    <button class="btn primary" id="cloudLogin">ログインして同期を開始</button>
    <button class="btn secondary" id="createAccount">新規アカウント登録</button>
-   <button class="btn secondary" id="cloudLogout">ログアウト</button>
+
   </div>
   <div class="toolbar" style="margin-top:8px"><button class="small" type="button" id="sendPasswordReset">パスワードを忘れた場合（再設定メールを送る）</button></div>
   <div id="passwordRecoveryPanel" class="hide panel" style="margin-top:12px">
@@ -521,6 +533,49 @@ async function refreshFamilyPanel(){
  $("joinFamilyArea").classList.remove("hide");
  return false;
 }
+async function refreshAccountInfo(loadCloud=false){
+ const client=getSupabase();
+ if(!client){alert("Supabaseに接続できません。");return}
+ const {data:sessionData,error:sessionError}=await client.auth.getSession();
+ if(sessionError)throw sessionError;
+ const user=sessionData.session?.user||null;
+ cloudUser=user;
+ if(!user){
+  cloudReady=false;
+  $("currentAccountEmail").textContent="未ログイン";
+  $("familyStatus").textContent="ログインしていません。";
+  $("familyMembersList").textContent="ログイン後に参加メンバーを表示します。";
+  $("familyPanel").classList.add("hide");
+  setCloudStatus("未接続：この端末内に保存されています。");
+  return;
+ }
+ $("familyPanel").classList.remove("hide");
+ $("currentAccountEmail").textContent=user.email||"メールアドレスを取得できません";
+ const isMember=await refreshFamilyPanel();
+ if(!isMember){$("familyMembersList").textContent="このアカウントは家族グループに参加していません。";return}
+ const {data:members,error:membersError}=await client.rpc("get_household_member_accounts");
+ if(membersError){
+  $("familyMembersList").textContent="メンバー情報を取得できません。v23の追加SQLを実行してください。";
+  throw membersError;
+ }
+ const list=Array.isArray(members)?members:[];
+ $("familyMembersList").innerHTML=list.length?list.map(m=>`<div style="padding:7px 0;border-top:1px solid #edf0ed">${esc(m.email||"メールアドレス非公開")}${m.user_id===user.id?' <b>(この端末)</b>':''}</div>`).join(""):"メンバー情報がありません。";
+ if(loadCloud){
+  const {data:row,error}=await client.from("household_app_state").select("state,updated_at").eq("household_id",HOUSEHOLD_ID).maybeSingle();
+  if(error)throw error;
+  if(hasAppData(row?.state)){
+   if(confirm("クラウド上の最新データをこの端末に読み込みますか？\n端末内の未同期変更がある場合は上書きされます。")){
+    const st=row.state;cloudLoading=true;
+    db={meals:st.meals||{},recipes:st.recipes||[],pantry:st.pantry||[],shopping:st.shopping||{},proposals:st.proposals||{}};
+    localStorage.setItem(KEY,JSON.stringify(db));cloudLoading=false;
+    render();renderProposal();renderRecipes();renderShopping();renderBalanceIfVisible();
+   }
+  }
+ }
+ cloudReady=true;
+ setCloudStatus("☁️ 家族グループ「わが家」と同期中");
+}
+
 async function createFamilyInvite(){
  if(!cloudUser){alert("先にログインしてください。");return}
  const {data,error}=await getSupabase().rpc("create_household_invite",{p_household_id:HOUSEHOLD_ID});
@@ -545,6 +600,7 @@ async function joinFamily(){
  await syncCloud();
  $("familyJoinCode").value="";
  await refreshFamilyPanel();
+ await refreshAccountInfo(false);
  $("cloudSettings").classList.add("hide");
  setCloudStatus("家族グループ「わが家」に参加し、同期を開始しました。");
  render();renderRecipes();renderShopping();
@@ -622,6 +678,7 @@ async function restoreCloudSession(){
  const {data}=await client.auth.getSession();
  if(!data.session)return;
  cloudUser=data.session.user;
+ await refreshAccountInfo(false);
  const isMember=await refreshFamilyPanel();
  if(!isMember){cloudReady=false;setCloudStatus("ログイン済み：家族グループへの参加が必要です。");return}
  const {data:row,error}=await client.from("household_app_state").select("state").eq("household_id",HOUSEHOLD_ID).maybeSingle();
@@ -1209,6 +1266,7 @@ $("proposalNext").onclick=()=>{proposalStart=add(proposalStart,7);renderProposal
 
 
 $("cloudToggle").onclick=()=>$("cloudSettings").classList.toggle("hide");
+$("refreshAccount").onclick=()=>refreshAccountInfo(true).then(()=>alert("アカウント情報と家族グループ情報を更新しました。")).catch(err=>{console.error(err);alert("更新できませんでした："+(err.message||err))});
  $("createFamilyInvite").onclick=()=>createFamilyInvite().catch(err=>{console.error(err);alert("招待コード発行エラー："+(err.message||err))});
  $("joinFamily").onclick=()=>joinFamily().catch(err=>{console.error(err);alert("参加エラー："+(err.message||err))});
  $("copyFamilyInvite").onclick=async()=>{try{await navigator.clipboard.writeText($("familyInviteCode").textContent);alert("招待コードをコピーしました。")}catch(e){alert("コピーできませんでした。コードを長押ししてコピーしてください。")}};
@@ -1222,7 +1280,7 @@ if(new URLSearchParams(location.search).get("reset-password")==="1"){
  setCloudStatus("パスワード再設定リンクから戻りました。新しいパスワードを入力してください。");
 }
 $("cloudLogin").onclick=()=>connectCloud().catch(err=>{console.error(err);setCloudStatus("同期エラーが発生しました。");alert("同期エラー："+(err.message||err))});
-$("cloudLogout").onclick=async()=>{if(!supabaseClient){cloudReady=false;cloudUser=null;setCloudStatus("未接続：この端末内に保存されています。");return}await supabaseClient.auth.signOut();cloudReady=false;cloudUser=null;$("familyPanel").classList.add("hide");setCloudStatus("ログアウトしました。端末内のデータは残っています。")};
+$("cloudLogout").onclick=async()=>{if(!confirm("この端末からログアウトしますか？\n献立データは端末内に残ります。"))return;const client=getSupabase();if(client){const {error}=await client.auth.signOut();if(error){alert("ログアウトできませんでした："+error.message);return}}cloudReady=false;cloudUser=null;$("familyPanel").classList.add("hide");$("cloudSettings").classList.remove("hide");setCloudStatus("ログアウトしました。端末内のデータは残っています。");$("currentAccountEmail").textContent="未ログイン";$("familyMembersList").textContent="ログイン後に参加メンバーを表示します。";};
 restoreCloudSession().catch(err=>{console.error(err);setCloudStatus("クラウド再接続に失敗しました。接続設定から再ログインしてください。")});
 
 render();
